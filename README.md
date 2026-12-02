@@ -7,3 +7,5 @@ Install: open the github.io link, then
 - Android (Chrome): ⋮ → Install app / Add to Home screen
 - iPhone (Safari): Share → Add to Home Screen
 - Computer (Chrome/Edge): the install icon in the address bar
+
+`den/` is a second, private launcher. The app behind it is set to "Only myself" in Google Apps Script, so only its owner can open it.
