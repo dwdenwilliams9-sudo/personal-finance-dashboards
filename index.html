@@ -13,7 +13,7 @@
 html,body{margin:0;height:100%;background:#0a2540;overflow:hidden}
 #app{position:fixed;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);box-sizing:border-box}
 iframe{border:0;width:100%;height:100%;display:block;background:#fff}
-#wait{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;font:16px/1.5 system-ui,sans-serif;text-align:center;padding:24px;pointer-events:none;transition:opacity .4s}
+#wait{position:fixed;inset:0;z-index:4;background:#0a2540;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;font:16px/1.5 system-ui,sans-serif;text-align:center;padding:24px;pointer-events:none;transition:opacity .4s}
 #wait img{width:84px;height:84px;border-radius:18px}
 #wait a{color:#8fd3ff;pointer-events:auto}
 @media(prefers-reduced-motion:reduce){#wait{transition:none}}
@@ -24,22 +24,22 @@ iframe{border:0;width:100%;height:100%;display:block;background:#fff}
 </style></head><body>
 <div id="app"><iframe id="f" title="Personal Finances" allow="clipboard-write; fullscreen" src="https://script.google.com/macros/s/AKfycbxX4TpXZcA9rG5gGZmNXP3PAyUlIO-6phMGxOZxbrl-DjurzSXOPNkNBiQ2cAtVnvmyhg/exec"></iframe></div>
 <div id="wait"><img src="icons/icon-192.png" alt=""><div>Opening Personal Finances…</div></div>
-<div id="help" role="dialog" aria-labelledby="hT" hidden><div class="hb">
-<img src="icons/icon-192.png" alt="">
-<h2 id="hT">Sign in to Google first</h2>
-<p>The app needs your Google sign-in, and this browser could not do it inside the app.</p>
-<ol><li>Tap <b>Sign in to Google</b>. Sign in, and if asked, tap <b>Advanced → Go to Personal Finances → Allow</b>.</li><li>Come back here and tap <b>Try again</b>.</li></ol>
-<div class="hbtns"><a class="btn" href="https://script.google.com/macros/s/AKfycbxX4TpXZcA9rG5gGZmNXP3PAyUlIO-6phMGxOZxbrl-DjurzSXOPNkNBiQ2cAtVnvmyhg/exec" target="_blank" rel="noopener">Sign in to Google</a><button class="btn ghost" id="retry" type="button">Try again</button></div>
-<p class="tip">Still not working? Use <b>Google Chrome</b>. On Samsung Internet, turn off <i>Smart anti-tracking</i> (Menu → Settings → Privacy). If you have several Google accounts on this device, sign in with the one you use for this app.</p>
-</div></div>
 <script>
 {
-  const w = document.getElementById('wait'), h = document.getElementById('help'), f = document.getElementById('f');
-  let ready = false;
-  addEventListener('message', e => { if (e.data && e.data.pf === 'ready') { ready = true; h.hidden = true; w.style.opacity = '0'; setTimeout(() => w.remove(), 500); } });
-  f.addEventListener('load', () => { setTimeout(() => { if (!ready) { h.hidden = false; } }, 9000); });
-  setTimeout(() => { if (!ready) { h.hidden = false; } }, 25000);
-  document.getElementById('retry').addEventListener('click', () => location.reload());
+  // Opens the app inside this window when the phone/browser allows Google sign-in there.
+  // If it doesn't (e.g. Android blocks Google's cookies inside the app frame and Google shows "401"),
+  // the launcher opens the app directly instead, so Google can sign you in, and remembers that for this device.
+  const w = document.getElementById('wait'), f = document.getElementById('f'), APP = f.getAttribute('src'), K = 'pf_direct';
+  let ready = false, gone = false;
+  const go = () => { if (ready || gone) return; gone = true; try { localStorage.setItem(K, '1'); } catch (e) {} location.replace(APP); };
+  let direct = false; try { direct = localStorage.getItem(K) === '1'; } catch (e) {}
+  if (/[?&]frame=1/.test(location.search)) { direct = false; try { localStorage.removeItem(K); } catch (e) {} }
+  if (direct) { go(); }
+  else {
+    addEventListener('message', e => { if (e.data && e.data.pf === 'ready') { ready = true; w.style.opacity = '0'; setTimeout(() => w.remove(), 500); } });
+    f.addEventListener('load', () => setTimeout(go, 5000));
+    setTimeout(go, 15000);
+  }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 </script>
