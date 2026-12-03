@@ -29,7 +29,7 @@ iframe{border:0;width:100%;height:100%;display:block;background:#fff}
   // Opens the app inside this window when the phone/browser allows Google sign-in there.
   // If it doesn't (e.g. Android blocks Google's cookies inside the app frame and Google shows "401"),
   // the launcher opens the app directly instead, so Google can sign you in, and remembers that for this device.
-  const w = document.getElementById('wait'), f = document.getElementById('f'), APP = f.getAttribute('src'), K = 'pf_direct';
+  const w = document.getElementById('wait'), f = document.getElementById('f'), APP = f.getAttribute('src'), K = 'pf_direct2';
   let ready = false, gone = false;
   const go = () => { if (ready || gone) return; gone = true; try { localStorage.setItem(K, '1'); } catch (e) {} location.replace(APP); };
   let direct = false; try { direct = localStorage.getItem(K) === '1'; } catch (e) {}
