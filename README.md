@@ -9,3 +9,10 @@ Install: open the github.io link, then
 - Computer (Chrome/Edge): the install icon in the address bar
 
 `den/` is a second, private launcher. The app behind it is set to "Only myself" in Google Apps Script, so only its owner can open it.
+
+## offline/ – works without internet
+
+`offline/` is the full Personal Finances app (team version, names blanked) saved on the device by a service worker, so it opens with no network.
+Its data stays only on that phone or computer, in the browser – nothing is sent to GitHub or Google.
+Move data in and out with **Download backup** / **Data Input → Restore from backup** (restore adds and updates, it never deletes).
+Open https://dwdenwilliams9-sudo.github.io/personal-finance-dashboards/offline/ once while online, then install it.
