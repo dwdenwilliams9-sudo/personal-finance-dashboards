@@ -644,7 +644,7 @@ tr.wbr td,tr.wbt td{font-size:13px}tr.wbt td{border-bottom:2px solid var(--rule)
 <div id="lock" class="lock" hidden><form class="lbox" id="lockForm" autocomplete="off"><div class="brand"><span class="b1">Name 1</span><span class="b2">Personal Finances</span></div><h2 id="lockT">Enter your PIN</h2><input id="lockIn" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" aria-label="PIN" autocomplete="off"><p id="lockMsg" role="alert"></p><div class="lbtns"><button type="button" class="btn ghost" id="lockCancel" hidden>Cancel</button><button type="submit" class="btn" id="lockGo">Unlock</button></div></form></div>
 <section class="band plate"><div class="wrap">
   <div class="bar"><div class="brand" aria-label="Name 1 Personal Finances"><span class="b1 nameed" id="hname" title="Click to type your name" tabindex="0" role="textbox" aria-label="Your name (click to change)">Name 1</span><span class="b2">Personal Finances</span></div><span class="atag team" id="vtag" title="Team version">TEAM · OFFLINE</span><button class="qbtn" id="helpb" aria-haspopup="dialog" aria-expanded="false" aria-controls="help" title="About Personal Finances">?</button><div class="hdr">
-    <div class="pbtns" id="pbtns" hidden><button class="btn ghost" id="pr1" title="Save the Cash Flow or Graph tab you are on as a print-ready PDF">Print page</button><button class="btn ghost" id="prall" title="Cash Flow and Graph in one PDF">Print pack</button></div>
+    <div class="pbtns" id="pbtns" hidden><button class="btn ghost" id="pr1" title="Save the tab you are on as a print-ready PDF. Hold Ctrl and click tabs to print only those tabs.">Print page</button><button class="btn ghost" id="prall" title="Cash Flow and Graph in one PDF">Print pack</button></div>
     <div class="hrow"><button class="btn ghost" id="xl" hidden>Download Excel</button></div>
     <div class="hrow"><div class="addm"><button class="btn" id="addb" aria-haspopup="menu" aria-expanded="false">+ Data Input ▾</button><div class="addmenu" id="addmenu" role="menu" hidden><label role="menuitem" for="file">Choose files…<span>PDF, CSV or workbook</span></label><label role="menuitem" for="dir">Choose a folder…<span>Reads every file in the folder and its subfolders</span></label><label role="menuitem" for="bakin">Restore from backup…<span>A Personal-Finances-backup .json file; merged, never doubled</span></label></div></div><input id="file" type="file" accept="application/pdf,.pdf,.xlsx,.xlsm,.csv,text/csv" multiple hidden><input id="dir" type="file" webkitdirectory directory multiple hidden><input id="bakin" type="file" accept=".json,application/json" hidden>
     <button class="btn ghost" id="pinbtn" title="PIN lock">🔒 PIN</button><div class="pinmenu" id="pinmenu" role="menu" hidden></div><button class="btn ghost" id="bak" hidden title="Save every statement, document, category and correction as one file">Download backup</button><button class="btn ghost" id="inst" hidden>Install as desktop app</button></div></div></div>
@@ -3885,7 +3885,26 @@ $('#pvclose').addEventListener('click', closePv);
 $('#pv').addEventListener('keydown', e => { if (e.key === 'Escape') closePv(); });
 $('#pvsave').addEventListener('click', async () => { if (!downloads || !pvBuf) return; try { await downloads.save({ filename: pvName, data: pvBuf.slice(0) }); toast('PDF saved. Open it and print (A4 landscape).', 4000); } catch (e) { if (e && e.code !== 'declined') toast('Could not save the PDF: ' + (e.message || e.code || e), 5000); } });
 $('#pvprint').addEventListener('click', async () => { if (!deskWin) return; try { await deskWin.window.print(); } catch (e) { toast('Could not open the print dialog: ' + (e.message || e), 5000); } });
-$('#pr1').addEventListener('click', () => printPdf([tab]));
+// Print page: hold Ctrl (Cmd on a Mac) and click tabs to pick several; Print page then prints only the picked tabs (Esc clears the pick)
+const PSEL = new Set(), pOrder = ['sum', 'pct', 'gr', 'inv', 'ret', 'risk', 'liab', 'bs'];
+const pOK = t => ['sum', 'pct', 'gr'].includes(t) ? !!(SUM && SUM.months && SUM.months.length) : t === 'inv' ? !!(INV && INV.rows.length) : t === 'ret' ? !!(RET && RET.rows.length) : t === 'risk' ? !!RISK : t === 'liab' ? !!LIAB : t === 'bs' ? !!BS : false;
+(() => { const st = document.createElement('style'); st.textContent = '#tabs button[data-t].psel{outline:2px solid #c00000;outline-offset:-2px;background:rgba(192,0,0,.09)!important}'; document.head.appendChild(st); })();
+function pselMark() {
+  document.querySelectorAll('button[data-t]').forEach(b => b.classList.toggle('psel', PSEL.has(b.dataset.t)));
+  const p = $('#pr1'); if (!p) return;
+  if (PSEL.size) { p.disabled = false; const lb = `Print page (${PSEL.size} tab${PSEL.size > 1 ? 's' : ''})`; if (p.textContent !== lb) p.textContent = lb; p.title = 'Print the tabs picked with Ctrl+click. Press Esc to clear the pick.'; }
+  else if (/^Print page \(/.test(p.textContent)) { p.textContent = 'Print page'; p.title = 'Save the tab you are on as a print-ready PDF. Hold Ctrl and click tabs to print only those tabs.'; }
+}
+document.addEventListener('click', e => {
+  if (!(e.ctrlKey || e.metaKey)) return; const b = e.target.closest && e.target.closest('#tabs button[data-t]'); if (!b) return;
+  e.preventDefault(); e.stopImmediatePropagation(); const t = b.dataset.t;
+  if (!pOK(t)) { toast('That tab cannot be printed (Cash Flow, Graph, Investments, Retirement, Risk, Liabilities and Net Worth can, once they have data).', 4000); return; }
+  if (!PSEL.size && pOK(tab) && tab !== t) PSEL.add(tab);   // the tab you are on is picked first, as in a list
+  PSEL.has(t) ? PSEL.delete(t) : PSEL.add(t); pselMark();
+}, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && PSEL.size) { PSEL.clear(); pselMark(); } });
+new MutationObserver(() => { if (PSEL.size || /^Print page \(/.test(($('#pr1') || {}).textContent || '')) pselMark(); }).observe(document.body, { childList: true, subtree: true });
+$('#pr1').addEventListener('click', () => { const w = PSEL.size ? pOrder.filter(t => PSEL.has(t)) : [tab]; PSEL.clear(); pselMark(); printPdf(w); });
 $('#prall').addEventListener('click', () => printPdf((SUM.months.length ? ['sum', 'gr'] : []).concat(INV && INV.rows.length ? ['inv'] : [], RET && RET.rows.length ? ['ret'] : [], RISK ? ['risk'] : [], LIAB ? ['liab'] : [], BS ? ['bs'] : [])));
 $('#xl').addEventListener('click', async () => {
   if (!downloads || !TX.length) return;
