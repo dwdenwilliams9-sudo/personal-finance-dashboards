@@ -645,7 +645,7 @@ tr.wbr td,tr.wbt td{font-size:13px}tr.wbt td{border-bottom:2px solid var(--rule)
 <section class="band plate"><div class="wrap">
   <div class="bar"><div class="brand" aria-label="Name 1 Personal Finances"><span class="b1 nameed" id="hname" title="Click to type your name" tabindex="0" role="textbox" aria-label="Your name (click to change)">Name 1</span><span class="b2">Personal Finances</span></div><span class="atag team" id="vtag" title="Team version">TEAM · OFFLINE</span><button class="qbtn" id="helpb" aria-haspopup="dialog" aria-expanded="false" aria-controls="help" title="About Personal Finances">?</button><div class="hdr">
     <div class="pbtns" id="pbtns" hidden><button class="btn ghost" id="pr1" title="Save the tab you are on as a print-ready PDF. Hold Ctrl and click tabs to print only those tabs.">Print page</button><button class="btn ghost" id="prall" title="Cash Flow and Graph in one PDF">Print pack</button></div>
-    <div class="hrow"><button class="btn ghost" id="xl" hidden>Download Excel</button></div>
+    <div class="hrow"><button class="btn ghost" id="xl" hidden>Download Excel</button><button class="btn ghost" id="updapp" type="button" title="Click to load the latest version of the app.">Update app</button></div>
     <div class="hrow"><div class="addm"><button class="btn" id="addb" aria-haspopup="menu" aria-expanded="false">+ Data Input ▾</button><div class="addmenu" id="addmenu" role="menu" hidden><label role="menuitem" for="file">Choose files…<span>PDF, CSV or workbook</span></label><label role="menuitem" for="dir">Choose a folder…<span>Reads every file in the folder and its subfolders</span></label><label role="menuitem" for="bakin">Restore from backup…<span>A Personal-Finances-backup .json file; merged, never doubled</span></label></div></div><input id="file" type="file" accept="application/pdf,.pdf,.xlsx,.xlsm,.csv,text/csv" multiple hidden><input id="dir" type="file" webkitdirectory directory multiple hidden><input id="bakin" type="file" accept=".json,application/json" hidden>
     <button class="btn ghost" id="pinbtn" title="PIN lock">🔒 PIN</button><div class="pinmenu" id="pinmenu" role="menu" hidden></div><button class="btn ghost" id="bak" hidden title="Save every statement, document, category and correction as one file">Download backup</button><button class="btn ghost" id="inst" hidden>Install as desktop app</button></div></div></div>
   <h1 id="headline">Drop your bank statements to see where the money goes</h1>
@@ -3946,4 +3946,13 @@ b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 b.setAttribute('aria-label','Log out');p.insertBefore(b,h.nextSibling);b.addEventListener('click',function(){try{if(pinRec){pinLockNow();}else{pinShow('set');document.getElementById('lockMsg').textContent='Set a PIN first, so Log out can lock the app.';}}catch(e){}});
 })();
 </script>
+<script>window.__pfVer='11 Dec 2026 09:40';(function(){const b=document.getElementById('updapp');if(!b)return;b.title='App version '+window.__pfVer+'. Click to load the latest version of the app.';
+const done=()=>{b.disabled=false;b.textContent='Update app';try{toast('Could not reload the app here. Close the app and open it again to load the latest version.',6000);}catch(e){}};
+b.addEventListener('click',async()=>{b.disabled=true;b.textContent='Updating…';
+try{if('caches' in window){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})));}}catch(e){}
+const gas=typeof google!=='undefined'&&google.script&&google.script.run;
+if(gas){const ao=location.ancestorOrigins,top=ao&&ao.length?ao[ao.length-1]:'';
+if(/github\.io$/.test(top)){try{window.top.postMessage({pf:'reload'},'*');}catch(e){}setTimeout(done,5000);return;}
+try{google.script.run.withSuccessHandler(u=>{try{if(u)window.top.location.href=u;else done();}catch(e){done();}}).withFailureHandler(done).pfAppUrl();}catch(e){done();}return;}
+const u=new URL(location.href);if(/github\.io$/.test(location.hostname)){u.searchParams.set('v',Date.now());location.replace(u.toString());}else location.reload();});})();</script>
 </body></html>

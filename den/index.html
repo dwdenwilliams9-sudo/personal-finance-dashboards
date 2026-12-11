@@ -40,6 +40,12 @@ iframe{border:0;width:100%;height:100%;display:block;background:#fff}
     f.addEventListener('load', () => setTimeout(go, 5000));
     setTimeout(go, 15000);
   }
+  // "Update app" button inside the app asks the launcher to reload everything fresh
+  addEventListener('message', async e => {
+    if (!e.data || e.data.pf !== 'reload') return;
+    try { if ('caches' in window) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } if (navigator.serviceWorker) { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.update().catch(() => {}))); } } catch (x) {}
+    const u = new URL(location.href); u.searchParams.set('v', Date.now()); location.replace(u.toString());
+  });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 </script>
