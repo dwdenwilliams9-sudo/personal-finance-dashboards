@@ -4094,7 +4094,7 @@ $('#xl').addEventListener('click', async () => {
   document.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; const el = e.target.closest && e.target.closest('[data-tip]'); el ? show(el, e.clientX, e.clientY) : hide(); });
   addEventListener('scroll', hide, { passive: true }); document.addEventListener('pointerleave', hide);
 }
-if (!STANDALONE) { const ob = $('#offb'); if (ob) { ob.hidden = false; ob.addEventListener('click', () => { const u = 'https://dwdenwilliams9-sudo.github.io/personal-finance-dashboards/offline/'; try { const w = window.open(u, '_blank', 'noopener'); if (!w) location.href = u; } catch (e) { location.href = u; } toast('Offline app opened in a new tab: install it (browser menu → Install / Add to Home screen), then click "Make available offline" there and type your sync key once.', 9000); }); } }
+if (GAS || !STANDALONE) { const ob = $('#offb'); if (ob) { ob.hidden = false; ob.addEventListener('click', () => { const u = 'https://dwdenwilliams9-sudo.github.io/personal-finance-dashboards/offline/'; try { const w = window.open(u, '_blank', 'noopener'); if (!w) location.href = u; } catch (e) { location.href = u; } toast('Offline app opened in a new tab: install it (browser menu → Install / Add to Home screen), then click "Make available offline" there and type your sync key once.', 9000); }); } }
 // Offline copies: 'Make available offline' / 'Offline ready ✓' — keeps this device in step with the online app's Google Drive file whenever there is internet
 (() => {
   const URL_ = 'https://script.google.com/macros/s/AKfycbzKRdLlZVGbOWtNfoTLiR1iz59dbfEJVdRLz4Zd4KF_Q_1Mvo7pc2ZFnLXH7bPvgAgBCA/exec', KK = 'pf-sync-key', KT = 'pf-sync-last';
