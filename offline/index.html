@@ -545,6 +545,7 @@ button,.btn,select,input{font:inherit;font-size:16px;min-height:44px;border-radi
 .btn{display:inline-flex;align-items:center;gap:8px;padding:0 18px;border:0;cursor:pointer;background:var(--sky);color:var(--sea);font-weight:600}
 .btn.ghost{background:transparent;color:#fff;border:1px solid #3d5f85}.btn:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 .tabs{display:flex;gap:4px;flex-wrap:wrap}.tabs button{border:1px solid var(--rule);background:transparent;color:var(--ink);padding:0 16px;cursor:pointer}
+.tabs button.psel{outline:2px dashed var(--pink);outline-offset:-4px}.tabs button.psel::after{content:' \2713';color:var(--pink);font-weight:700}
 .tabs button[aria-selected=true]{background:light-dark(var(--sea),var(--sky));color:light-dark(#fff,var(--sea));border-color:transparent}
 label.chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute);min-height:44px}
 .scroll{overflow-x:auto;border:1px solid var(--rule);border-radius:8px}
@@ -640,11 +641,16 @@ tr.wbr td,tr.wbt td{font-size:13px}tr.wbt td{border-bottom:2px solid var(--rule)
 .brand .nameed{cursor:text;border-radius:4px;outline:none;min-width:1ch;display:inline-block}.brand .nameed:hover{box-shadow:0 0 0 1px #0a254055}.brand .nameed[contenteditable=true],.brand .nameed[contenteditable=plaintext-only]{box-shadow:0 0 0 2px #0a2540;background:#ffffff66}
 .mbar{display:flex;align-items:center;gap:12px;margin:0 0 10px}.menub{min-height:40px;font-size:15px}.menub[aria-expanded=false]{background:light-dark(var(--sea),var(--sky));color:light-dark(#fff,var(--sea))}.curtab{font-weight:600;font-size:15px}.curtab small{display:block;font-weight:400;font-size:12px;color:var(--mute)}
 .plate .bar>.atag{margin-left:10px;align-self:center}.atag{display:inline-block;font:700 12px/1 "Hanken Grotesk",system-ui,sans-serif;letter-spacing:.08em;padding:5px 10px;border-radius:999px;vertical-align:middle;white-space:nowrap}.atag.priv{background:#ff5c8a;color:#fff}.atag.team{background:#7ee2a0;color:#0a2540}
+.ekpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:8px;overflow:hidden;margin:8px 0 18px}.ekpi{background:var(--bg);padding:10px 12px;text-decoration:none;color:var(--mute);font-size:12.5px;line-height:1.3}.ekpi b{display:block;font-size:22px;color:var(--ink);font-variant-numeric:tabular-nums}.ekpi.on b{color:#c2410c}
+details.esec{border-top:1px solid var(--rule);padding:10px 0}details.esec>summary{list-style:none;cursor:pointer;font-weight:700;font-size:16px;display:flex;align-items:center;gap:8px}details.esec>summary::-webkit-details-marker{display:none}
+details.esec .pm::before{content:'+';display:inline-grid;place-items:center;width:22px;height:22px;border:1px solid var(--rule);border-radius:5px;font-weight:700}details.esec[open] .pm::before{content:'−'}
+.ecnt{font-size:12px;font-weight:700;padding:1px 8px;border-radius:10px;background:var(--panel);color:var(--mute)}.ecnt.on{background:#fde7d9;color:#c2410c}.eok{color:#2f7d4f;font-weight:600;margin:4px 0}.etab td.soonc{color:#c2410c;font-weight:700}.mtab td:first-child{min-width:0}
+@media print{details.esec{break-inside:avoid}}
 </style></head><body>
 <div id="lock" class="lock" hidden><form class="lbox" id="lockForm" autocomplete="off"><div class="brand"><span class="b1">Name 1</span><span class="b2">Personal Finances</span></div><h2 id="lockT">Enter your PIN</h2><input id="lockIn" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" aria-label="PIN" autocomplete="off"><p id="lockMsg" role="alert"></p><div class="lbtns"><button type="button" class="btn ghost" id="lockCancel" hidden>Cancel</button><button type="submit" class="btn" id="lockGo">Unlock</button></div></form></div>
 <section class="band plate"><div class="wrap">
   <div class="bar"><div class="brand" aria-label="Name 1 Personal Finances"><span class="b1 nameed" id="hname" title="Click to type your name" tabindex="0" role="textbox" aria-label="Your name (click to change)">Name 1</span><span class="b2">Personal Finances</span></div><span class="atag team" id="vtag" title="Team version">TEAM · OFFLINE</span><button class="qbtn" id="helpb" aria-haspopup="dialog" aria-expanded="false" aria-controls="help" title="About Personal Finances">?</button><div class="hdr">
-    <div class="pbtns" id="pbtns" hidden><button class="btn ghost" id="pr1" title="Save the tab you are on as a print-ready PDF. Hold Ctrl and click tabs to print only those tabs.">Print page</button><button class="btn ghost" id="prall" title="Cash Flow and Graph in one PDF">Print pack</button></div>
+    <div class="pbtns" id="pbtns" hidden><button class="btn ghost" id="pr1" title="Save the tab you are on as a print-ready PDF. Hold Ctrl (Cmd on a Mac) and click tabs to print only those tabs.">Print page</button><button class="btn ghost" id="prall" title="Cash Flow and Graph in one PDF">Print pack</button></div>
     <div class="hrow"><button class="btn ghost" id="xl" hidden>Download Excel</button><button class="btn ghost" id="updapp" type="button" title="Click to load the latest version of the app.">Update app</button></div>
     <div class="hrow"><div class="addm"><button class="btn" id="addb" aria-haspopup="menu" aria-expanded="false">+ Data Input ▾</button><div class="addmenu" id="addmenu" role="menu" hidden><label role="menuitem" for="file">Choose files…<span>PDF, CSV or workbook</span></label><label role="menuitem" for="dir">Choose a folder…<span>Reads every file in the folder and its subfolders</span></label><label role="menuitem" for="bakin">Restore from backup…<span>A Personal-Finances-backup .json file; merged, never doubled</span></label></div></div><input id="file" type="file" accept="application/pdf,.pdf,.xlsx,.xlsm,.csv,text/csv" multiple hidden><input id="dir" type="file" webkitdirectory directory multiple hidden><input id="bakin" type="file" accept=".json,application/json" hidden>
     <button class="btn ghost" id="pinbtn" title="PIN lock">🔒 PIN</button><div class="pinmenu" id="pinmenu" role="menu" hidden></div><button class="btn ghost" id="bak" hidden title="Save every statement, document, category and correction as one file">Download backup</button><button class="btn ghost" id="inst" hidden>Install as desktop app</button></div></div></div>
@@ -658,7 +664,7 @@ tr.wbr td,tr.wbt td{font-size:13px}tr.wbt td{border-bottom:2px solid var(--rule)
 <section class="band"><div class="wrap">
   <div class="mbar"><button class="btn menub" id="menub" aria-controls="tabs" aria-expanded="true" title="Hide or show the tabs and filters">☰ Menu</button><span class="curtab" id="curtab" hidden></span></div>
   <div class="bar"><div class="tabs" role="tablist" id="tabs">
-    <button role="tab" data-t="sum" aria-selected="true">Cash Flow</button><button role="tab" data-t="gr">Graph</button><button role="tab" data-t="inv">Investments (All)</button><button role="tab" data-t="ret">Retirement (All)</button><button role="tab" data-t="risk">Risk Death&amp;Disability</button><button role="tab" data-t="liab">Liabilities (All)</button><button role="tab" data-t="bs">Net Worth</button><button role="tab" data-t="tx">Transactions</button><button role="tab" data-t="st">Data Input</button></div>
+    <button role="tab" data-t="sum" aria-selected="true">Cash Flow</button><button role="tab" data-t="gr">Graph</button><button role="tab" data-t="exc">Exceptions</button><button role="tab" data-t="inv">Investments (All)</button><button role="tab" data-t="ret">Retirement (All)</button><button role="tab" data-t="risk">Risk Death&amp;Disability</button><button role="tab" data-t="liab">Liabilities (All)</button><button role="tab" data-t="bs">Net Worth</button><button role="tab" data-t="tx">Transactions</button><button role="tab" data-t="st">Data Input</button></div>
     <label class="chk"><input type="checkbox" id="partial" style="min-height:0;width:18px;height:18px"> Show incomplete months</label></div>
   <div id="view"></div>
 </div></section>
@@ -675,7 +681,8 @@ tr.wbr td,tr.wbt td{font-size:13px}tr.wbt td{border-bottom:2px solid var(--rule)
 <li><b>Cash flow:</b> reads your bank current account and credit card statements and shows income against expenses by category, month by month. Transfers between your own accounts are left out.</li>
 <li><b>Investments, retirement, cover and loans:</b> brings the balances, values, premiums and debts from your provider statements together in one view.</li>
 <li><b>Net worth:</b> what you own less what you owe (your net worth), by month.</li>
-<li><b>Reports:</b> Download Excel, Print page and Print pack (PDF), plus a PIN lock and a backup of all your data.</li>
+<li><b>Exceptions:</b> things to look out for: regular payments or income missing this month, amounts above or below usual, new large payments, possible double payments, investments maturing in the next 3 months, cash earning little interest, your top 10 suppliers and statements still to load. Click <b>Transactions</b> on a line to see the payments behind it.</li>
+<li><b>Reports:</b> Download Excel, Print page and Print pack (PDF). Also a PIN lock and a backup of all your data. To print only some tabs, hold Ctrl (Cmd on a Mac) and click each tab you want (they get a pink ✓), then press Print.</li>
 </ul>
 <h3>How to use it each month</h3>
 <ol>
@@ -1710,11 +1717,18 @@ function buildPrintPdf(jsPDF, which, S, STATUS, opts) {
         if (d.column.index === 8 && !mt.sec) d.cell.styles.fontStyle = 'bold'; }
     });
     let y2 = doc.lastAutoTable.finalY + 7;
-    { const need = 6 + Math.max(1, I.rows.filter(r => r.daysToMat != null && r.daysToMat >= -31 && r.daysToMat <= 366).length) * 4.3; if (y2 + need > H - 14) { doc.addPage(); y2 = M + (LOGO ? 12 : 6); } }
+    { const mm = I.rows.filter(r => r.daysToMat != null && r.daysToMat >= -31 && r.daysToMat <= 366), need = 6 + Math.max(1, mm.length + new Set(mm.map(r => r.owner)).size * 2 + 1) * 4.3; if (y2 + need > H - 14) { doc.addPage(); y2 = M + (LOGO ? 12 : 6); } }
     const mats = I.rows.filter(r => r.daysToMat != null && r.daysToMat >= -31 && r.daysToMat <= 366).sort((a, b) => a.daysToMat - b.daysToMat);
     doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(...NAVY); doc.text('Maturing in the next 12 months', M, y2);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(30);
-    (mats.length ? mats : [null]).forEach((r, i) => doc.text(r ? `${MY(r.maturity, r.matApprox)}  ·  ${r.owner} · ${r.inst} ${r.acct} · ${(r.rate * 100).toFixed(2)}%  ·  ${R2(r.value)}` : 'Nothing matures in the next 12 months.', M, y2 + 5 + i * 4.3));
+    if (!mats.length) doc.text('Nothing matures in the next 12 months.', M, y2 + 5);
+    else { let li = 0; const own = {}; mats.forEach(r => (own[r.owner] = own[r.owner] || []).push(r)); const tot = l => l.reduce((t, r) => t + (r.value || 0), 0);
+      for (const [o, l] of Object.entries(own)) {
+        doc.setFont('helvetica', 'bold'); doc.text(`${o} · ${l.length} maturing`, M, y2 + 5 + li++ * 4.3); doc.setFont('helvetica', 'normal');
+        l.forEach(r => doc.text(`${MY(r.maturity, r.matApprox)}  ·  ${r.inst} ${r.acct} · ${(r.rate * 100).toFixed(2)}%  ·  ${R2(r.value)}`, M + 3, y2 + 5 + li++ * 4.3));
+        doc.setFont('helvetica', 'bold'); doc.text(`Total ${o}: ${R2(tot(l))}`, M + 3, y2 + 5 + li++ * 4.3); doc.setFont('helvetica', 'normal');
+      }
+      doc.setFont('helvetica', 'bold'); doc.text(`Total maturing in the next 12 months: ${R2(tot(mats))}`, M, y2 + 5 + li++ * 4.3); doc.setFont('helvetica', 'normal'); }
     if (I.sentinel) { const S2 = I.sentinel, x = W / 2 + 10; doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(...NAVY); doc.text('Sentinel retirement fund', x, y2); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(30);
       [['Fund balance', R2(S2.balance)], ['Contributions to date', R2(S2.contrib)], ['Growth', R2(S2.growth)], ['IRR (a year)', S2.irr == null ? '-' : (S2.irr * 100).toFixed(2) + '%'], ['Latest balance row', MY(S2.asAt)]].forEach(([l, v], i) => { doc.text(l, x, y2 + 5 + i * 4.3); doc.text(v, x + 60, y2 + 5 + i * 4.3, { align: 'right' }); }); }
   }
@@ -2100,7 +2114,9 @@ function invView(INV, opts) {
   const table = `<div class="scroll"><table class="itab"><thead><tr><th>Holding</th><th>Account</th><th>Rate</th><th>Opened</th><th>Matures</th><th>Capital</th><th>Interest / growth</th><th>Value incl. interest</th><th>Monthly interest</th><th>As at</th></tr></thead><tbody>${body}</tbody></table></div>`;
   // maturities and split
   const mats = rows.filter(r => r.daysToMat != null && r.daysToMat >= -31 && r.daysToMat <= 366).sort((a, b) => a.daysToMat - b.daysToMat);
-  const matList = mats.length ? mats.map(r => `<div class="mrow2"><span class="when ${r.daysToMat <= 183 ? 'soon' : ''}">${r.matApprox ? '≈ ' : ''}${esc(MY(r.maturity))}</span><span>${esc(r.owner)} · ${esc(r.inst)} ${esc(r.acct)}<span class="sub">${esc(PCT(r.rate))} · ${r.daysToMat < 0 ? 'matured' : r.daysToMat + ' days'}</span></span><b>${esc(R0(r.value))}</b></div>`).join('') : '<p class="muted">Nothing matures in the next 12 months.</p>';
+  const mown = {}; mats.forEach(r => (mown[r.owner] = mown[r.owner] || []).push(r));
+  const mtot = l => l.reduce((t, r) => t + (r.value || 0), 0);
+  const matList = mats.length ? `<div class="scroll"><table class="itab mtab"><thead><tr><th>Matures</th><th>Holding</th><th>Rate</th><th>Days</th><th>Value incl. interest</th></tr></thead><tbody>${Object.entries(mown).map(([o, l]) => `<tr class="sec"><td colspan="5">${esc(o)} · ${l.length} maturing</td></tr>` + l.map((r, j) => `<tr${j % 2 ? ' class="band"' : ''}><td><span class="${r.daysToMat <= 183 ? 'soon' : ''}">${r.matApprox ? '≈ ' : ''}${esc(MY(r.maturity))}</span></td><td>${esc(r.inst)}<span class="sub">${esc(r.acct)}</span></td><td>${esc(PCT(r.rate))}</td><td>${r.daysToMat < 0 ? 'matured' : r.daysToMat}</td><td>${esc(R0(r.value))}</td></tr>`).join('') + `<tr class="tot"><td colspan="4">Total ${esc(o)}</td><td>${esc(R0(mtot(l)))}</td></tr>`).join('')}<tr class="net"><td colspan="4">Total maturing in the next 12 months</td><td>${esc(R0(mtot(mats)))}</td></tr></tbody></table></div>` : '<p class="muted">Nothing matures in the next 12 months.</p>';
   const inst = {}; rows.forEach(r => { inst[r.inst] = (inst[r.inst] || 0) + (r.value || 0); });
   const il = Object.entries(inst).sort((a, b) => b[1] - a[1]), mx = Math.max(1, ...il.map(x => x[1]));
   const split = il.map(([k, v], i) => `<div class="gbar" data-tip="${esc(`${k}\n${RC(v)}\n${(v / T.value * 100).toFixed(1)}% of value`)}"><span>${esc(k)}</span><div class="t"><i style="width:${(v / mx * 100).toFixed(1)}%;background:${['#0a2540', '#4fa3d9', '#ff5c8a', '#f4a259', '#5b8e7d'][i % 5]}"></i></div><b>${esc(R0(v))} <span class="muted" style="font-weight:400">${(v / T.value * 100).toFixed(0)}%</span></b></div>`).join('');
@@ -2112,7 +2128,7 @@ function invView(INV, opts) {
     <li><b>Cash Connection:</b> from your summary workbook. Interest is paid out monthly, so it is not added to the value.</li>
     <li><b>Shares (FNB Share Investor):</b> market value at the last price on the quarterly statement; capital is the total cost, and growth is the unrealised gain or loss. The cash left in the share account is included. Dividends are shown on the shares total row.</li>
     <li><b>Value incl. interest</b> = capital + interest accrued (market value for unit trusts).</li></ul></details>`;
-  return head + table + `<div class="icols"><div><h2>Maturing in the next 12 months</h2>${matList}</div><div><h2>Value by institution</h2>${split}</div></div>` + sent + notes;
+  return head + table + `<div class="icols"><div><h2>Maturing in the next 12 months${mats.length ? ` <span class="muted" style="font-weight:400">· ${esc(R0(mtot(mats)))}</span>` : ''}</h2>${matList}</div><div><h2>Value by institution</h2>${split}</div></div>` + sent + notes;
 }
 if (typeof module !== 'undefined') module.exports = { invView };
 
@@ -3238,7 +3254,7 @@ const R2 = v => (v < 0 ? '−' : '') + Math.abs(v).toLocaleString('en-ZA', { min
 const RC = v => (v < 0 ? '−' : '') + 'R ' + R2(Math.abs(v));
 const P = v => v == null ? '' : (v > 0.0005 ? '+' : v < -0.0005 ? '−' : '') + Math.abs(v * 100).toFixed(1) + '%';
 const MN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-let ownerName = '', pdfPw = [], statements = [], invDocs = [], INV = null, RET = null, RISK = null, LIAB = null, liabCat = '', BS = null, bsPer = 'ty', bsOwn = '', invOwner = '', invInst = '', retCat = '', retOwn = '', riskLife = '', riskSec = '', overrides = {}, customCats = [], ncTarget = null, tab = 'sum', showPartial = false, filt = { q: '', m: '', c: '', p: '' }, bulkCat = '', db = null, uid = null, downloads = null;
+let ownerName = '', pdfPw = [], statements = [], invDocs = [], INV = null, RET = null, RISK = null, LIAB = null, liabCat = '', BS = null, bsPer = 'ty', bsOwn = '', invOwner = '', invInst = '', retCat = '', retOwn = '', riskLife = '', riskSec = '', overrides = {}, customCats = [], ncTarget = null, tab = 'sum', showPartial = false, filt = { q: '', m: '', c: '', p: '' }, bulkCat = '', psel = [], db = null, uid = null, downloads = null;
 let TX = [], STATUS = {}, VIS = [], SUM = null, gFrom = '', gTo = '';
 
 // ---------- storage ----------
@@ -3772,10 +3788,115 @@ async function initDesktop() {
     if ((await d.install.state()) === 'available') { const b = $('#inst'); b.hidden = false; b.onclick = () => d.install.request().then(r => { if (r === 'installed') b.hidden = true; }).catch(() => { }); }
   } catch (e) { }
 }
+// ===== Exceptions tab: things to look out for, worked out from the statements, investments and balance sheet already loaded
+function excBuild() {
+  const today = new Date().toISOString().slice(0, 10), M = (SUM && SUM.months) || [], lm = M[M.length - 1];
+  const out = { lm, sections: [] };
+  if (!lm && !(INV && INV.rows.length)) return out;
+  const monthsBack = (m, n) => { const [y, mo] = m.split('-').map(Number), d = new Date(Date.UTC(y, mo - 1 - n, 1)); return d.toISOString().slice(0, 7); };
+  const med = a => { const s = a.slice().sort((x, y) => x - y), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : 0; };
+  const mEnd = m => { const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(y, mo, 0)).toISOString().slice(0, 10); };
+  // how far each account's statements reach: a payment from an account whose statement stops before month-end may just not be loaded yet
+  const reach = {}; for (const s of statements) if (!reach[s.account] || s.date > reach[s.account]) reach[s.account] = s.date;
+  const P = {};
+  for (const t of TX) {
+    if (t.kind === 'transfer' || t.kind === 'savings') continue;
+    const k = plabel(t), p = P[k] = P[k] || { label: k, cat: t.cat, kind: t.kind, m: {}, n: {}, last: null, accts: new Set(), tx: [] };
+    p.m[t.m] = (p.m[t.m] || 0) + Math.abs(t.amt); p.n[t.m] = (p.n[t.m] || 0) + 1; p.last = t.d; p.accts.add(t.acct); p.tx.push(t); p.cat = t.cat;
+  }
+  const prev4 = M.slice(-5, -1), prev6 = M.slice(-7, -1), last12 = M.slice(-12);
+  const shortNote = p => { const s = [...p.accts].filter(a => reach[a] && reach[a] < mEnd(lm)); return s.length ? `${s.join(', ')}: statement only to ${s.map(a => reach[a]).join(', ')}` : ''; };
+  const missE = [], missI = [], highE = [], lowI = [], newBig = [], dups = [];
+  // day-to-day card spending varies from month to month, so it is left out of the missing / higher-than-usual checks
+  const VARIES = /groceries|eating out|fuel|personal care|clothing|travel|other card spend|cash withdrawals|bank charges/i;
+  if (lm && prev4.length >= 3) for (const p of Object.values(P)) {
+    if (VARIES.test(p.cat)) continue;
+    const hist = prev4.map(m => p.m[m] || 0).filter(v => v > 0); if (hist.length < 3) continue;
+    const usual = med(hist); if (usual < 100) continue;
+    const cur = p.m[lm] || 0, rec = { label: p.label, cat: p.cat, usual, cur, last: p.last, months: hist.length, note: shortNote(p) };
+    if (p.kind === 'expense') { if (!cur) missE.push(rec); else if (cur > usual * 1.25 && cur - usual > 500) highE.push(rec); }
+    if (p.kind === 'income') { if (!cur) missI.push(rec); else if (cur < usual * 0.8 && usual - cur > 500) lowI.push(rec); }
+  }
+  if (lm) for (const p of Object.values(P)) {
+    if (p.kind !== 'expense') continue; const cur = p.m[lm] || 0;
+    if (cur >= 5000 && !prev6.some(m => p.m[m])) newBig.push({ label: p.label, cat: p.cat, cur, last: p.last, n: p.n[lm] || 0 });
+  }
+  const recent = new Set(M.slice(-2));
+  for (const p of Object.values(P)) {
+    const tx = p.tx.filter(t => recent.has(t.m) && Math.abs(t.amt) >= 200).sort((a, b) => a.d < b.d ? -1 : 1);
+    for (let i = 1; i < tx.length; i++) { const a = tx[i - 1], b = tx[i]; if (a.amt === b.amt && (new Date(b.d) - new Date(a.d)) / 864e5 <= 4) dups.push({ label: p.label, cat: p.cat, amt: Math.abs(b.amt), d1: a.d, d2: b.d, a1: a.acct, a2: b.acct }); }
+  }
+  // top 10 suppliers over the last 12 months
+  const sup = Object.values(P).filter(p => p.kind === 'expense').map(p => ({ label: p.label, cat: p.cat, tot: last12.reduce((t, m) => t + (p.m[m] || 0), 0), n: last12.reduce((t, m) => t + (p.n[m] || 0), 0), last: p.last })).filter(x => x.tot > 0).sort((a, b) => b.tot - a.tot);
+  const expTot = sup.reduce((t, x) => t + x.tot, 0);
+  // bank charges and interest paid
+  const fees = Object.values(P).filter(p => p.kind === 'expense' && /bank charges/i.test(p.cat)).reduce((t, p) => t + last12.reduce((s, m) => s + (p.m[m] || 0), 0), 0);
+  // investments maturing in the next 3 months (and matured ones still waiting)
+  const inv = INV && INV.rows ? INV.rows : [];
+  const mat3 = inv.filter(r => r.daysToMat != null && r.daysToMat >= -31 && r.daysToMat <= 92).sort((a, b) => a.daysToMat - b.daysToMat);
+  // cash earning little or no interest
+  const fd = inv.filter(r => r.rate != null && r.capital > 0 && /deposit/i.test(r.type));
+  const avg = fd.length ? fd.reduce((t, r) => t + r.capital * r.rate, 0) / fd.reduce((t, r) => t + r.capital, 0) : null;
+  const low = [];
+  if (avg) for (const r of inv) { if (r.kind === 'share' || r.rate == null || !(r.value >= 10000) || /tax.?free/i.test(r.type)) continue; if (r.rate < avg - 0.015) low.push({ what: `${r.owner} · ${r.inst} ${r.acct}`, sub: r.type, bal: r.value, rate: r.rate, lost: r.value * (avg - r.rate), src: 'Investments' }); }
+  for (const r of inv) if (r.kind === 'share' && r.type === 'Cash in share account' && r.value >= 10000) low.push({ what: `${r.owner} · ${r.product}`, sub: 'Cash in share account', bal: r.value, rate: 0, lost: avg ? r.value * avg : null, src: 'Investments' });
+  if (BS && BS.lines) { const cm = today.slice(0, 7); for (const l of BS.lines) { if (l.grp !== 'cash') continue; const ms = Object.keys(l.cells || {}).filter(m => m <= cm && l.cells[m] && l.cells[m].v != null).sort(); const m = ms[ms.length - 1]; if (!m || m < monthsBack(cm, 6)) continue; const v = l.cells[m].v; if (v >= 20000) low.push({ what: l.label, sub: `Cash on your balance sheet (${monthLabel(m)}), rate not known`, bal: v, rate: null, lost: avg ? v * avg : null, src: 'Net Worth' }); } }
+  low.sort((a, b) => (b.lost || 0) - (a.lost || 0));
+  // statements to load
+  const stale = [];
+  for (const [a, d] of Object.entries(reach)) { const age = Math.round((new Date(today) - new Date(d)) / 864e5); if (age > 40) stale.push({ what: a, d, age, kind: 'Bank statement' }); }
+  const invLast = {}; for (const r of inv) { if (!r.asAt || r.kind === 'share') continue; const k = r.owner + ' · ' + r.inst; if (!invLast[k] || r.asAt > invLast[k]) invLast[k] = r.asAt; }
+  for (const [k, d] of Object.entries(invLast)) { const age = Math.round((new Date(today) - new Date(d)) / 864e5); if (age > 75) stale.push({ what: k, d, age, kind: 'Investment statement' }); }
+  stale.sort((a, b) => b.age - a.age);
+  const S = (id, title, why, items, extra) => out.sections.push(Object.assign({ id, title, why, items }, extra || {}));
+  S('missE', 'Regular payments not made in ' + (lm ? monthLabel(lm) : '–'), 'Paid in at least 3 of the 4 months before, but nothing this month. Check whether a debit order bounced, was cancelled, or is still to come.', missE.sort((a, b) => b.usual - a.usual));
+  S('missI', 'Income not received in ' + (lm ? monthLabel(lm) : '–'), 'Received in at least 3 of the 4 months before, but not this month.', missI.sort((a, b) => b.usual - a.usual));
+  S('highE', 'Paid more than usual in ' + (lm ? monthLabel(lm) : '–'), 'At least 25% (and R500) above the usual monthly amount: an increase, an extra payment or a once-off.', highE.sort((a, b) => (b.cur - b.usual) - (a.cur - a.usual)));
+  S('lowI', 'Income lower than usual in ' + (lm ? monthLabel(lm) : '–'), 'At least 20% (and R500) below the usual monthly amount.', lowI.sort((a, b) => (b.usual - b.cur) - (a.usual - a.cur)));
+  S('mat3', 'Investments maturing in the next 3 months', 'Decide in time whether to reinvest, and at what rate. Matured deposits still listed may be waiting to be reinvested.', mat3, { total: mat3.reduce((t, r) => t + (r.value || 0), 0) });
+  S('low', 'Cash earning little or no interest', avg ? `Compared with your average fixed-deposit rate of ${(avg * 100).toFixed(2)}% (tax-free deposits are left out: their lower rate is tax-free). "Interest missed" is roughly what a year at that rate would earn.` : 'Large balances that earn little or no interest.', low, { avg, total: low.reduce((t, x) => t + (x.lost || 0), 0) });
+  S('newBig', 'New or once-off payments of R5 000 or more in ' + (lm ? monthLabel(lm) : '–'), 'Not paid to this payee in the 6 months before.', newBig.sort((a, b) => b.cur - a.cur));
+  S('dups', 'Possible double payments', 'The same amount to the same payee within 4 days, in the last 2 months.', dups);
+  S('top', 'Top 10 suppliers (last 12 months)', `Your biggest payees over ${last12.length} months${fees ? `; bank charges and interest came to ${R0(fees)}` : ''}.`, sup.slice(0, 10), { expTot, months: last12.length });
+  S('stale', 'Statements to load', 'No statement for more than 40 days (bank) or 75 days (investments), so the figures above may be out of date.', stale);
+  return out;
+}
+function excCount(E) { return E.sections.filter(s => !['top'].includes(s.id)).reduce((t, s) => t + s.items.length, 0); }
+function excView() {
+  const E = excBuild();
+  if (!E.sections.length) return '<p class="muted">Load your statements first: the exception report is worked out from them.</p>';
+  const PCT = v => v == null ? '–' : (v * 100).toFixed(2) + '%';
+  const DT = s => { if (!s) return '–'; const [y, m, d] = s.split('-'), mn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m - 1]; return d ? `${+d} ${mn} ${y}` : `${mn} ${y}`; };
+  const go = (label, txt) => `<button class="lnk2" data-excp="${esc(label)}" title="Show these transactions">${txt}</button>`;
+  const tab = (head, rows, foot) => `<div class="scroll"><table class="itab etab"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}${foot || ''}</tbody></table></div>`;
+  const body = s => {
+    if (!s.items.length) return '<p class="eok">✓ Nothing to look out for.</p>';
+    const band = j => j % 2 ? ' class="band"' : '';
+    switch (s.id) {
+      case 'missE': case 'missI': return tab(['Payee', 'Category', 'Usual a month', 'Last paid', ''], s.items.map((r, j) => `<tr${band(j)}><td><b>${esc(r.label)}</b>${r.note ? `<span class="sub">${esc(r.note)}</span>` : ''}</td><td>${esc(r.cat)}</td><td>${esc(R0(r.usual))}</td><td>${esc(DT(r.last))}</td><td>${go(r.label, 'Transactions')}</td></tr>`));
+      case 'highE': case 'lowI': return tab(['Payee', 'Category', 'Usual a month', 'This month', 'Difference', ''], s.items.map((r, j) => `<tr${band(j)}><td><b>${esc(r.label)}</b></td><td>${esc(r.cat)}</td><td>${esc(R0(r.usual))}</td><td>${esc(R0(r.cur))}</td><td class="${s.id === 'highE' ? 'neg' : 'neg'}">${esc(R0(r.cur - r.usual))}</td><td>${go(r.label, 'Transactions')}</td></tr>`));
+      case 'mat3': return tab(['Matures', 'Investor', 'Holding', 'Rate', 'Value incl. interest'], s.items.map((r, j) => `<tr${band(j)}><td class="${r.daysToMat <= 31 ? 'soonc' : ''}">${r.matApprox ? '≈ ' : ''}${esc(DT(r.maturity))}<span class="sub">${r.daysToMat < 0 ? 'matured ' + (-r.daysToMat) + ' days ago' : r.daysToMat + ' days'}</span></td><td>${esc(r.owner)}</td><td>${esc(r.inst)}<span class="sub">${esc(r.type)} · ${esc(r.acct)}</span></td><td>${esc(PCT(r.rate))}</td><td>${esc(R0(r.value))}</td></tr>`), `<tr class="tot"><td colspan="4">Total maturing in the next 3 months</td><td>${esc(R0(s.total))}</td></tr>`);
+      case 'low': return tab(['Where', 'Balance', 'Rate', 'Interest missed a year'], s.items.map((r, j) => `<tr${band(j)}><td><b>${esc(r.what)}</b><span class="sub">${esc(r.sub)}</span></td><td>${esc(R0(r.bal))}</td><td>${r.rate == null ? 'not known' : esc(PCT(r.rate))}</td><td>${r.lost == null ? '–' : (r.rate == null ? 'up to ' : '') + esc(R0(r.lost))}</td></tr>`), `<tr class="tot"><td colspan="3">Total</td><td>${esc(R0(s.total))}</td></tr>`);
+      case 'newBig': return tab(['Payee', 'Category', 'Paid this month', 'Date', ''], s.items.map((r, j) => `<tr${band(j)}><td><b>${esc(r.label)}</b>${r.n > 1 ? `<span class="sub">${r.n} payments</span>` : ''}</td><td>${esc(r.cat)}</td><td>${esc(R0(r.cur))}</td><td>${esc(DT(r.last))}</td><td>${go(r.label, 'Transactions')}</td></tr>`));
+      case 'dups': return tab(['Payee', 'Amount', 'First', 'Second', ''], s.items.map((r, j) => `<tr${band(j)}><td><b>${esc(r.label)}</b><span class="sub">${esc(r.cat)}</span></td><td>${esc(RC(r.amt))}</td><td>${esc(DT(r.d1))}<span class="sub">${esc(r.a1)}</span></td><td>${esc(DT(r.d2))}<span class="sub">${esc(r.a2)}</span></td><td>${go(r.label, 'Transactions')}</td></tr>`));
+      case 'top': return tab(['Supplier', 'Category', 'Paid', 'Payments', 'Average a month', 'Share of spending'], s.items.map((r, j) => `<tr${band(j)}><td><b>${j + 1}. ${esc(r.label)}</b></td><td>${esc(r.cat)}</td><td>${esc(R0(r.tot))}</td><td>${r.n}</td><td>${esc(R0(r.tot / Math.max(1, s.months)))}</td><td>${s.expTot ? (r.tot / s.expTot * 100).toFixed(1) + '%' : '–'}</td></tr>`), `<tr class="tot"><td colspan="2">Top 10 together</td><td>${esc(R0(s.items.reduce((t, r) => t + r.tot, 0)))}</td><td></td><td></td><td>${s.expTot ? (s.items.reduce((t, r) => t + r.tot, 0) / s.expTot * 100).toFixed(1) + '%' : ''}</td></tr>`);
+      case 'stale': return tab(['Account', 'Kind', 'Latest statement', 'Days ago'], s.items.map((r, j) => `<tr${band(j)}><td><b>${esc(r.what)}</b></td><td>${esc(r.kind)}</td><td>${esc(DT(r.d))}</td><td>${r.age}</td></tr>`));
+    }
+    return '';
+  };
+  const n = excCount(E);
+  const kp = E.sections.filter(s => s.id !== 'top').map(s => `<a class="ekpi${s.items.length ? ' on' : ''}" href="#exc-${s.id}"><b>${s.items.length}</b><span>${esc(s.title.replace(/ in [A-Z][a-z]{2} \d\d$/, ''))}</span></a>`).join('');
+  return `<div class="ihead"><div><h2>Exceptions · things to look out for</h2><p class="note" style="margin:0">${n} item${n === 1 ? '' : 's'} to check${E.lm ? ` · latest complete month ${esc(monthLabel(E.lm))}` : ''} · worked out from the statements, investments and Net Worth figures you have loaded</p></div></div>
+  <div class="ekpis">${kp}</div>` + E.sections.map(s => `<details class="esec" id="exc-${s.id}"${s.items.length || s.id === 'top' ? ' open' : ''}><summary><span class="pm" aria-hidden="true"></span>${esc(s.title)} <span class="ecnt${s.items.length && s.id !== 'top' ? ' on' : ''}">${s.id === 'top' ? s.items.length : s.items.length || '✓'}</span></summary><p class="note">${esc(s.why)}</p>${body(s)}</details>`).join('');
+}
+document.addEventListener('click', e => { const exl = e.target.closest && e.target.closest('[data-excp]'); if (!exl) return; filt = { q: '', m: '', c: '', p: exl.dataset.excp }; tab = 'tx'; renderView(); scrollTo(0, 0); });
 function renderView() {
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === tab)); menuSync();
-  $('#pbtns').hidden = !SUM.months.length && !(INV && INV.rows.length) && !(RET && RET.rows.length) && !RISK && !LIAB && !BS; const okTab = ['sum', 'pct', 'gr'].includes(tab) || (tab === 'inv' && INV && INV.rows.length) || (tab === 'ret' && RET && RET.rows.length) || (tab === 'risk' && RISK) || (tab === 'liab' && LIAB) || (tab === 'bs' && BS); $('#pr1').disabled = !okTab; $('#pr1').title = okTab ? 'Save this tab as a print-ready PDF' : 'Open Cash Flow, Graph, Investments, Retirement, Risk, Liabilities or Net Worth to print it';
-  $('#view').innerHTML = tab === 'sum' ? cfView() : tab === 'pct' ? tableView(true) : tab === 'gr' ? graphView() : tab === 'inv' ? invView(INV, { esc, R0, RC, owner: invOwner, inst: invInst }) : tab === 'ret' ? retView(RET, { esc, R0, RC, cat: retCat, owner: retOwn }) : tab === 'risk' ? riskView(RISK, { esc, R0, RC, life: riskLife, sec: riskSec }) : tab === 'liab' ? liabView(LIAB, { esc, R0, RC, cat: liabCat }) : tab === 'bs' ? bsView(BS, { esc, R0, RC, per: bsPer, owner: bsOwn, months: bsMonths, cols: bsCols, vmonths: bsVMonths, open: cfOpen }) : tab === 'tx' ? (SUM.months.length ? txView() : '<p class="muted">Nothing yet.</p>') : stView();
+  $('#pbtns').hidden = !SUM.months.length && !(INV && INV.rows.length) && !(RET && RET.rows.length) && !RISK && !LIAB && !BS; psel = psel.filter(canPrint); document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('psel', psel.includes(b.dataset.t)));
+  const okTab = canPrint(tab), selN = psel.length; $('#pr1').disabled = !selN && !okTab; $('#pr1').textContent = selN ? `Print ${selN} tabs` : 'Print page';
+  $('#pr1').title = selN ? 'Print the selected tabs: ' + PORDER.filter(t => psel.includes(t)).map(t => PLAB[t]).join(', ') + '. Click a tab without Ctrl, or press Esc, to clear the selection.' : okTab ? 'Save this tab as a print-ready PDF. Hold Ctrl (Cmd on a Mac) and click tabs to print only those tabs.' : 'Open Cash Flow, Graph, Investments, Retirement, Risk, Liabilities or Net Worth to print it, or hold Ctrl and click the tabs you want';
+  { const eb = document.querySelector('#tabs [data-t="exc"]'); if (eb) { let n = 0; try { n = excCount(excBuild()); } catch (e) { } eb.textContent = n ? `Exceptions (${n})` : 'Exceptions'; } }
+  $('#view').innerHTML = tab === 'exc' ? excView() : tab === 'sum' ? cfView() : tab === 'pct' ? tableView(true) : tab === 'gr' ? graphView() : tab === 'inv' ? invView(INV, { esc, R0, RC, owner: invOwner, inst: invInst }) : tab === 'ret' ? retView(RET, { esc, R0, RC, cat: retCat, owner: retOwn }) : tab === 'risk' ? riskView(RISK, { esc, R0, RC, life: riskLife, sec: riskSec }) : tab === 'liab' ? liabView(LIAB, { esc, R0, RC, cat: liabCat }) : tab === 'bs' ? bsView(BS, { esc, R0, RC, per: bsPer, owner: bsOwn, months: bsMonths, cols: bsCols, vmonths: bsVMonths, open: cfOpen }) : tab === 'tx' ? (SUM.months.length ? txView() : '<p class="muted">Nothing yet.</p>') : stView();
   enhanceSections();
   tabHeader();
 }
@@ -3807,7 +3928,19 @@ $('#view').addEventListener('click', e => {
   const b = e.target.closest('[data-tog]'); if (b) { e.stopPropagation(); const k = b.dataset.tog; collapsed.has(k) ? collapsed.delete(k) : collapsed.add(k); const y = scrollY; renderView(); scrollTo(0, y); return; }
   const a = e.target.closest('[data-togall]'); if (a) { e.stopPropagation(); const ks = a.dataset.keys.split('\n'), allOpen = ks.every(k => !collapsed.has(k)); ks.forEach(k => allOpen ? collapsed.add(k) : collapsed.delete(k)); const y = scrollY; renderView(); scrollTo(0, y); }
 }, true);
-$('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.t; renderView(); } });
+$('#tabs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const t = b.dataset.t;
+  if (e.ctrlKey || e.metaKey) {
+    e.preventDefault();
+    if (!canPrint(t)) { toast((PLAB[t] || b.textContent) + ' cannot be printed, so it was not added to the print selection.', 3500); return; }
+    if (!psel.length && canPrint(tab)) psel = [tab];
+    psel = psel.includes(t) ? psel.filter(x => x !== t) : psel.concat(t);
+    if (psel.length === 1 && psel[0] === tab) psel = [];
+    renderView(); return;
+  }
+  psel = []; tab = t; renderView();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && psel.length && $('#pv').hidden) { psel = []; renderView(); } });
 $('#partial').addEventListener('change', e => { showPartial = e.target.checked; refresh(); });
 $('#view').addEventListener('click', e => {
   const own = e.target.closest('[data-own]'); if (own) { invOwner = own.dataset.own; invInst = ''; renderView(); return; }
@@ -3846,6 +3979,8 @@ $('#view').addEventListener('change', e => {
   else if (e.target.dataset.k && e.target.value === '__new') { const k = e.target.dataset.k; renderView(); openNew([k]); }
   else if (e.target.dataset.k) { overrides[e.target.dataset.k] = e.target.value; saveOverrides(); refresh(); toast('Category saved for this payee.', 2500); }
 });
+const PORDER = ['sum', 'pct', 'gr', 'inv', 'ret', 'risk', 'liab', 'bs'];
+function canPrint(t) { return (['sum', 'pct', 'gr'].includes(t) && !!SUM && SUM.months.length > 0) || (t === 'inv' && !!(INV && INV.rows.length)) || (t === 'ret' && !!(RET && RET.rows.length)) || (t === 'risk' && !!RISK) || (t === 'liab' && !!LIAB) || (t === 'bs' && !!BS); }
 const PLAB = { sum: 'Cash Flow', pct: 'Variances', gr: 'Graph', inv: 'Investments (All)', ret: 'Retirement (All)', risk: 'Risk Death&Disability', liab: 'Liabilities (All)', bs: 'Net Worth' };
 let pvBuf = null, pvName = '', deskWin = null;
 async function brandPng() {
@@ -3860,14 +3995,14 @@ async function brandPng() {
     return c.toDataURL('image/png');
   } catch (e) { return null; }
 }
-async function printPdf(which) {
+async function printPdf(which, sel) {
   if (!which.length || (!SUM.months.length && !which.some(w => ['inv', 'ret', 'risk', 'liab', 'bs'].includes(w)))) return;
   try {
     const M = SUM.months; let f = M.indexOf(gFrom), t = M.indexOf(gTo); if (f < 0) f = 0; if (t < 0) t = M.length - 1; if (f > t) [f, t] = [t, f];
     const logo = await brandPng(); const doc = buildPrintPdf(window.jspdf.jsPDF, which, SUM, STATUS, { logo, from: f, to: t, inv: INV, ret: retSlice(RET, retOwn), risk: RISK, liab: LIAB, bs: BS, bsOpts: { per: bsPer, owner: bsOwn, months: bsMonths } });
-    const name = which.length > 1 ? 'Print-pack' : { sum: 'Cash-Flow', pct: 'Variances', gr: 'Graph', inv: 'Investments-All', ret: 'Retirement-All', risk: 'Risk-Death-Disability', liab: 'Liabilities-All', bs: 'Balance-Sheet' }[which[0]];
+    const name = which.length > 1 ? (sel ? 'Selected-tabs' : 'Print-pack') : { sum: 'Cash-Flow', pct: 'Variances', gr: 'Graph', inv: 'Investments-All', ret: 'Retirement-All', risk: 'Risk-Death-Disability', liab: 'Liabilities-All', bs: 'Balance-Sheet' }[which[0]];
     pvName = `${name}-${M.length ? M[M.length - 1] : new Date().toISOString().slice(0, 7)}.pdf`; pvBuf = doc.output('arraybuffer');
-    $('#pvt').textContent = which.length > 1 ? 'Print pack — ' + which.map(w => PLAB[w]).join(', ') : `Print preview — ${PLAB[which[0]]}`;
+    $('#pvt').textContent = which.length > 1 ? (sel ? 'Selected tabs — ' : 'Print pack — ') + which.map(w => PLAB[w]).join(', ') : `Print preview — ${PLAB[which[0]]}`;
     $('#pvsave').hidden = !downloads; $('#pvprint').hidden = !deskWin;
     $('#pvnote').textContent = deskWin ? '' : (downloads ? 'To print: Save PDF, then open the file and print it (A4 landscape).' : '');
     const box = $('#pvpages'); box.innerHTML = ''; $('#pv').hidden = false; document.body.classList.add('pvopen'); $('#pvclose').focus();
@@ -3885,26 +4020,7 @@ $('#pvclose').addEventListener('click', closePv);
 $('#pv').addEventListener('keydown', e => { if (e.key === 'Escape') closePv(); });
 $('#pvsave').addEventListener('click', async () => { if (!downloads || !pvBuf) return; try { await downloads.save({ filename: pvName, data: pvBuf.slice(0) }); toast('PDF saved. Open it and print (A4 landscape).', 4000); } catch (e) { if (e && e.code !== 'declined') toast('Could not save the PDF: ' + (e.message || e.code || e), 5000); } });
 $('#pvprint').addEventListener('click', async () => { if (!deskWin) return; try { await deskWin.window.print(); } catch (e) { toast('Could not open the print dialog: ' + (e.message || e), 5000); } });
-// Print page: hold Ctrl (Cmd on a Mac) and click tabs to pick several; Print page then prints only the picked tabs (Esc clears the pick)
-const PSEL = new Set(), pOrder = ['sum', 'pct', 'gr', 'inv', 'ret', 'risk', 'liab', 'bs'];
-const pOK = t => ['sum', 'pct', 'gr'].includes(t) ? !!(SUM && SUM.months && SUM.months.length) : t === 'inv' ? !!(INV && INV.rows.length) : t === 'ret' ? !!(RET && RET.rows.length) : t === 'risk' ? !!RISK : t === 'liab' ? !!LIAB : t === 'bs' ? !!BS : false;
-(() => { const st = document.createElement('style'); st.textContent = '#tabs button[data-t].psel{outline:2px solid #c00000;outline-offset:-2px;background:rgba(192,0,0,.09)!important}'; document.head.appendChild(st); })();
-function pselMark() {
-  document.querySelectorAll('button[data-t]').forEach(b => b.classList.toggle('psel', PSEL.has(b.dataset.t)));
-  const p = $('#pr1'); if (!p) return;
-  if (PSEL.size) { p.disabled = false; const lb = `Print page (${PSEL.size} tab${PSEL.size > 1 ? 's' : ''})`; if (p.textContent !== lb) p.textContent = lb; p.title = 'Print the tabs picked with Ctrl+click. Press Esc to clear the pick.'; }
-  else if (/^Print page \(/.test(p.textContent)) { p.textContent = 'Print page'; p.title = 'Save the tab you are on as a print-ready PDF. Hold Ctrl and click tabs to print only those tabs.'; }
-}
-document.addEventListener('click', e => {
-  if (!(e.ctrlKey || e.metaKey)) return; const b = e.target.closest && e.target.closest('#tabs button[data-t]'); if (!b) return;
-  e.preventDefault(); e.stopImmediatePropagation(); const t = b.dataset.t;
-  if (!pOK(t)) { toast('That tab cannot be printed (Cash Flow, Graph, Investments, Retirement, Risk, Liabilities and Net Worth can, once they have data).', 4000); return; }
-  if (!PSEL.size && pOK(tab) && tab !== t) PSEL.add(tab);   // the tab you are on is picked first, as in a list
-  PSEL.has(t) ? PSEL.delete(t) : PSEL.add(t); pselMark();
-}, true);
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && PSEL.size) { PSEL.clear(); pselMark(); } });
-new MutationObserver(() => { if (PSEL.size || /^Print page \(/.test(($('#pr1') || {}).textContent || '')) pselMark(); }).observe(document.body, { childList: true, subtree: true });
-$('#pr1').addEventListener('click', () => { const w = PSEL.size ? pOrder.filter(t => PSEL.has(t)) : [tab]; PSEL.clear(); pselMark(); printPdf(w); });
+$('#pr1').addEventListener('click', () => psel.length ? printPdf(PORDER.filter(t => psel.includes(t)), true) : printPdf([tab]));
 $('#prall').addEventListener('click', () => printPdf((SUM.months.length ? ['sum', 'gr'] : []).concat(INV && INV.rows.length ? ['inv'] : [], RET && RET.rows.length ? ['ret'] : [], RISK ? ['risk'] : [], LIAB ? ['liab'] : [], BS ? ['bs'] : [])));
 $('#xl').addEventListener('click', async () => {
   if (!downloads || !TX.length) return;
