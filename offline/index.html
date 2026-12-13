@@ -646,12 +646,12 @@ details.esec{border-top:1px solid var(--rule);padding:10px 0}details.esec>summar
 details.esec .pm::before{content:'+';display:inline-grid;place-items:center;width:22px;height:22px;border:1px solid var(--rule);border-radius:5px;font-weight:700}details.esec[open] .pm::before{content:'−'}
 .ecnt{font-size:12px;font-weight:700;padding:1px 8px;border-radius:10px;background:var(--panel);color:var(--mute)}.ecnt.on{background:#fde7d9;color:#c2410c}.eok{color:#2f7d4f;font-weight:600;margin:4px 0}.etab td.soonc{color:#c2410c;font-weight:700}.mtab td:first-child{min-width:0}
 @media print{details.esec{break-inside:avoid}}
-</style></head><body>
+.offbn{background:#fde7d9;color:#9a3412;border-radius:8px;padding:8px 12px;font-weight:600;margin:6px 0}</style></head><body>
 <div id="lock" class="lock" hidden><form class="lbox" id="lockForm" autocomplete="off"><div class="brand"><span class="b1">Name 1</span><span class="b2">Personal Finances</span></div><h2 id="lockT">Enter your PIN</h2><input id="lockIn" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" aria-label="PIN" autocomplete="off"><p id="lockMsg" role="alert"></p><div class="lbtns"><button type="button" class="btn ghost" id="lockCancel" hidden>Cancel</button><button type="submit" class="btn" id="lockGo">Unlock</button></div></form></div>
 <section class="band plate"><div class="wrap">
   <div class="bar"><div class="brand" aria-label="Name 1 Personal Finances"><span class="b1 nameed" id="hname" title="Click to type your name" tabindex="0" role="textbox" aria-label="Your name (click to change)">Name 1</span><span class="b2">Personal Finances</span></div><span class="atag team" id="vtag" title="Team version">TEAM · OFFLINE</span><button class="qbtn" id="helpb" aria-haspopup="dialog" aria-expanded="false" aria-controls="help" title="About Personal Finances">?</button><div class="hdr">
     <div class="pbtns" id="pbtns" hidden><button class="btn ghost" id="pr1" title="Save the tab you are on as a print-ready PDF. Hold Ctrl (Cmd on a Mac) and click tabs to print only those tabs.">Print page</button><button class="btn ghost" id="prall" title="Cash Flow and Graph in one PDF">Print pack</button></div>
-    <div class="hrow"><button class="btn ghost" id="xl" hidden>Download Excel</button><button class="btn ghost" id="updapp" type="button" title="Click to load the latest version of the app.">Update app</button></div>
+    <div class="hrow"><button class="btn ghost" id="xl" hidden>Download Excel</button><button class="btn ghost" id="updapp" type="button" title="Click to load the latest version of the app.">Update app</button><button class="btn ghost" id="offb" type="button" hidden>Make available offline</button></div>
     <div class="hrow"><div class="addm"><button class="btn" id="addb" aria-haspopup="menu" aria-expanded="false">+ Data Input ▾</button><div class="addmenu" id="addmenu" role="menu" hidden><label role="menuitem" for="file">Choose files…<span>PDF, CSV or workbook</span></label><label role="menuitem" for="dir">Choose a folder…<span>Reads every file in the folder and its subfolders</span></label><label role="menuitem" for="bakin">Restore from backup…<span>A Personal-Finances-backup .json file; merged, never doubled</span></label></div></div><input id="file" type="file" accept="application/pdf,.pdf,.xlsx,.xlsm,.csv,text/csv" multiple hidden><input id="dir" type="file" webkitdirectory directory multiple hidden><input id="bakin" type="file" accept=".json,application/json" hidden>
     <button class="btn ghost" id="pinbtn" title="PIN lock">🔒 PIN</button><div class="pinmenu" id="pinmenu" role="menu" hidden></div><button class="btn ghost" id="bak" hidden title="Save every statement, document, category and correction as one file">Download backup</button><button class="btn ghost" id="inst" hidden>Install as desktop app</button></div></div></div>
   <h1 id="headline">Drop your bank statements to see where the money goes</h1>
@@ -671,7 +671,7 @@ details.esec .pm::before{content:'+';display:inline-grid;place-items:center;widt
 
 <section class="band" style="padding-top:0"><div class="wrap">
   <div class="drop" id="drop">Each month: drag the new statements, or a whole folder (bank, investment, retirement, cover and loan: PDF, CSV or workbook), anywhere on this page, or use <b>+ Data Input</b> to choose files or a folder. A statement already loaded is replaced, never doubled.</div>
-  <p class="note" id="store">Saving: checking…</p>
+  <p class="offbn" id="offbn" hidden></p><p class="note" id="store">Saving: checking…</p>
 </div></section>
 <div class="hpop" id="help" role="dialog" aria-labelledby="helpT" hidden><div class="hbox">
 <div class="hhead"><h2 id="helpT">About Personal Finances</h2><button class="btn sec2" id="helpx" aria-label="Close">✕</button></div>
@@ -3261,8 +3261,8 @@ let TX = [], STATUS = {}, VIS = [], SUM = null, gFrom = '', gTo = '';
 const LS = 'fnb-analyser-v1';
 const GAS = typeof google !== 'undefined' && !!(google.script && google.script.run);
 let gasT = null, gasReady = false;
-const gasPush = () => { if (!GAS || !gasReady) return; clearTimeout(gasT); gasT = setTimeout(() => { note('Saving to your Google Drive…'); google.script.run.withSuccessHandler(() => note('Saving: privately to your own Google Drive (file "Personal Finances data.json"). ' + statements.length + ' statements loaded.')).withFailureHandler(e => note('Could not save to your Google Drive (' + (e && e.message || e) + '); kept in this browser.')).saveData(JSON.stringify({ statements, invDocs, overrides, customCats, ownerName })); }, 1500); };
-const saveLocal = () => { try { localStorage.setItem(LS, JSON.stringify({ statements, invDocs, overrides, customCats, pdfPw, ownerName })); } catch (e) { } gasPush(); };
+const gasPush = () => { if (!GAS || !gasReady) return; clearTimeout(gasT); gasT = setTimeout(() => { note('Saving to your Google Drive…'); google.script.run.withSuccessHandler(() => note('Saving: privately to your own Google Drive (file "Personal Finances data.json", shared with the Claude copy). ' + statements.length + ' statements loaded.')).withFailureHandler(e => note('Could not save to your Google Drive (' + (e && e.message || e) + '); kept in this browser.')).saveData(JSON.stringify({ statements, invDocs, overrides, customCats, ownerName, savedAt: new Date().toISOString(), savedBy: 'Apps Script' })); }, 1500); };
+const saveLocal = () => { try { localStorage.setItem(LS, JSON.stringify({ statements, invDocs, overrides, customCats, pdfPw, ownerName })); } catch (e) { } gasPush(); drvPush(); if (window.__offPush) window.__offPush(); };
 const loadLocal = () => { try { const d = JSON.parse(localStorage.getItem(LS) || 'null'); if (d) { statements = d.statements || []; invDocs = d.invDocs || []; pdfPw = d.pdfPw || []; overrides = d.overrides || {}; customCats = d.customCats || []; if (d.ownerName) ownerName = d.ownerName; applyCustom(); } } catch (e) { } applyName(); };
 const col = () => db.collection('data/users/' + uid);
 async function saveStatement(s) { saveLocal(); if (db && uid) try { await col().doc(s.id).set({ kind: 'statement', s }); } catch (e) { note('Could not save to your account (' + (e.code || e) + '); kept in this browser.'); } }
@@ -3309,6 +3309,55 @@ document.addEventListener('click', e => { if (!e.target.closest('#pinmenu') && !
 const STANDALONE = typeof claude === 'undefined';
 // outside Claude (phone app from GitHub Pages): ordinary browser downloads
 const webDownloads = { save: async ({ filename, data }) => { const u = URL.createObjectURL(new Blob([data])); const a = document.createElement('a'); a.href = u; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); } };
+// ===== Google Drive sync for the Claude copy: shares data with the GitHub / Google Apps Script app through the same Drive file
+const DRV_NAME = 'Personal Finances data.json', DRV_SRV = 'Google Drive';
+let mcpD = null, drvReady = false, drvT = null, drvBusy = Promise.resolve(), drvMine = [];
+try { drvMine = JSON.parse(localStorage.getItem('pf-drive-mine') || '[]'); } catch (e) { }
+const drvKeep = () => { try { localStorage.setItem('pf-drive-mine', JSON.stringify(drvMine.slice(-20))); } catch (e) { } };
+function drvPayload(r) { return r && (r.payload !== undefined ? r.payload : r.structuredContent !== undefined ? r.structuredContent : r); }
+function drvFind(o, test, depth) { if (o == null || (depth || 0) > 6) return null; if (typeof o === 'string') { if (o.trim().startsWith('{')) try { return drvFind(JSON.parse(o), test, (depth || 0) + 1); } catch (e) { } return null; } if (test(o)) return o; if (typeof o === 'object') for (const v of Array.isArray(o) ? o : Object.values(o)) { const f = drvFind(v, test, (depth || 0) + 1); if (f) return f; } return null; }
+function drvText(o) { // the file content: base64 or plain JSON, wherever the connector puts it
+  let best = null; const walk = (v, d) => { if (d > 6 || v == null) return; if (typeof v === 'string') { if (v.length > 50 && (!best || v.length > best.length)) best = v; return; } if (typeof v === 'object') for (const x of Array.isArray(v) ? v : Object.values(v)) walk(x, d + 1); };
+  walk(o, 0); if (!best) return null; const t = best.trim();
+  if (t.startsWith('{')) { try { const j = JSON.parse(t); if (j.statements || j.invDocs) return t; const inner = drvText(j); if (inner) return inner; } catch (e) { } }
+  try { const bin = atob(t.replace(/\s/g, '')); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new TextDecoder('utf-8').decode(u); } catch (e) { return null; }
+}
+async function drvList() {
+  const r = await mcpD.callTool(DRV_SRV, 'search_files', { query: "title = '" + DRV_NAME + "' and trashed = false", orderBy: 'modifiedTime desc', excludeContentSnippets: true, pageSize: 10 });
+  const p = drvPayload(r), f = drvFind(p, o => Array.isArray(o.files)); return (f ? f.files : []).filter(x => x.title === DRV_NAME);
+}
+function mergeData(d) { // union: nothing is lost from either side
+  if (!d) return 0; let n = 0;
+  const ids = new Set(statements.map(s => s.id)); for (const s of (d.statements || [])) if (!ids.has(s.id)) { statements.push(s); n++; saveStatement(s); }
+  const iv = new Set(invDocs.map(x => x.id)); for (const x of (d.invDocs || [])) if (!iv.has(x.id)) { invDocs.push(x); n++; saveInv(x); }
+  if (d.ownerName && !ownerName) { ownerName = d.ownerName; applyName(); }
+  const before = JSON.stringify(overrides); overrides = { ...(d.overrides || {}), ...overrides }; let cc = false; for (const c of (d.customCats || [])) if (!customCats.some(x => x.name === c.name)) { customCats.push(c); cc = true; }
+  if (cc) applyCustom(); if (cc || JSON.stringify(overrides) !== before) { n++; saveOverrides(); }
+  return n;
+}
+async function driveSync(quiet) {
+  if (!mcpD) return;
+  try {
+    if (!quiet) note('Sync: reading your Google Drive copy (shared with the GitHub app)…');
+    const files = await drvList(); let n = 0, have = -1;
+    if (files.length) { const r = await mcpD.callTool(DRV_SRV, 'download_file_content', { fileId: files[0].id }); const t = drvText(drvPayload(r)); let d = null; try { d = t ? JSON.parse(t) : null; } catch (e) { } if (d) have = (d.statements || []).length + (d.invDocs || []).length; n = mergeData(d); }
+    drvReady = true; if (n) refresh();
+    if (statements.length + invDocs.length > have) drvPush(true); // this copy holds something the Drive file lacks
+    note('Sync: on — this copy and the GitHub app share your Google Drive file. ' + statements.length + ' statements loaded' + (n ? ', ' + n + ' new from Drive' : '') + '.');
+  } catch (e) { note('Sync with Google Drive is off (' + ((e && (e.code || e.message)) || e) + '). Data here is kept in your Claude account only.'); }
+}
+function drvPush(now) {
+  if (!mcpD || !drvReady) return; clearTimeout(drvT);
+  drvT = setTimeout(() => { drvBusy = drvBusy.then(async () => {
+    try {
+      const body = JSON.stringify({ statements, invDocs, overrides, customCats, ownerName, savedAt: new Date().toISOString(), savedBy: 'Claude' });
+      const r = await mcpD.callTool(DRV_SRV, 'create_file', { title: DRV_NAME, textContent: body, contentMimeType: 'application/json', disableConversionToGoogleType: true });
+      const f = drvFind(drvPayload(r), o => typeof o.id === 'string' && (o.title || o.name)); const old = drvMine.slice(); if (f) { drvMine = [f.id]; drvKeep(); }
+      for (const id of old) if (!f || id !== f.id) try { await mcpD.callTool(DRV_SRV, 'trash_file', { fileId: id }); } catch (e) { }
+      note('Sync: saved to your Google Drive at ' + new Date().toLocaleTimeString().slice(0, 5) + ' — the GitHub app will show it next time it opens.');
+    } catch (e) { note('Could not save to Google Drive (' + ((e && (e.code || e.message)) || e) + '); kept in your Claude account.'); }
+  }); }, now ? 500 : 6000);
+}
 async function initStore() {
   loadLocal(); refresh();
   if (GAS) { downloads = webDownloads; $('#xl').hidden = false; $('#bak').hidden = false; note('Saving: opening your Google Drive copy…');
@@ -3319,7 +3368,7 @@ async function initStore() {
         if (d.ownerName) { ownerName = d.ownerName; applyName(); }
         overrides = { ...(d.overrides || {}), ...overrides }; for (const c of (d.customCats || [])) if (!customCats.some(x => x.name === c.name)) customCats.push(c); applyCustom(); }
       gasReady = true; saveLocal(); refresh();
-      note('Saving: privately to your own Google Drive (file "Personal Finances data.json"). ' + statements.length + ' statements loaded.');
+      note('Saving: privately to your own Google Drive (file "Personal Finances data.json", shared with the Claude copy). ' + statements.length + ' statements loaded.');
     }).withFailureHandler(e => note('Could not open your Google Drive copy (' + (e && e.message || e) + '); saving in this browser only.')).loadData();
     return; }
   if (STANDALONE) { downloads = webDownloads; $('#xl').hidden = false; $('#bak').hidden = false; note('Saving: on this device only. Use Download backup now and then, and Restore from backup to move your data to another phone.'); return; }
@@ -3339,6 +3388,8 @@ async function initStore() {
     for (const d of invLocal) await saveInv(d);
     saveLocal(); refresh(); pinSync(remoteLock);
     note('Saving: privately to your Claude account — only you can see these statements. ' + statements.length + ' loaded.');
+    try { mcpD = await claude.use('mcp'); } catch (e) { mcpD = null; }
+    if (mcpD) driveSync(); else note('Saving: privately to your Claude account. Google Drive sync with the GitHub app is not switched on here.');
   } catch (e) { note('Saving: in this browser only.'); }
 }
 
@@ -4044,6 +4095,41 @@ $('#xl').addEventListener('click', async () => {
   document.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; const el = e.target.closest && e.target.closest('[data-tip]'); el ? show(el, e.clientX, e.clientY) : hide(); });
   addEventListener('scroll', hide, { passive: true }); document.addEventListener('pointerleave', hide);
 }
+// Offline copies: 'Make available offline' / 'Offline ready ✓' — keeps this device in step with the online app's Google Drive file whenever there is internet
+(() => {
+  const URL_ = 'https://script.google.com/macros/s/AKfycbzKRdLlZVGbOWtNfoTLiR1iz59dbfEJVdRLz4Zd4KF_Q_1Mvo7pc2ZFnLXH7bPvgAgBCA/exec', KK = 'pf-sync-key', KT = 'pf-sync-last';
+  const b = document.getElementById('offb'), bn = document.getElementById('offbn'); if (!b || !URL_.startsWith('https://')) return;
+  const key = () => { try { return localStorage.getItem(KK) || ''; } catch (e) { return ''; } };
+  const last = () => { try { return +localStorage.getItem(KT) || 0; } catch (e) { return 0; } };
+  const fmt = t => { const d = new Date(t), p = n => String(n).padStart(2, '0'); return `${d.getDate()} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+  const label = () => { const t = last(); b.hidden = false; b.textContent = key() && t ? 'Offline ready ✓' : 'Make available offline';
+    b.title = key() && t ? `Works without internet. Synced with your online app (Google Drive) on ${fmt(t)}; it syncs by itself whenever you are online. Click to sync now.` : 'Link this offline copy to your online app so they share the same data. You will be asked once for your sync key.'; };
+  const net = () => { bn.hidden = navigator.onLine; if (!navigator.onLine) bn.textContent = 'Offline: showing the data saved on this device' + (last() ? ` (last synced ${fmt(last())})` : '') + '. Changes are kept and sync by themselves when you are back online.'; };
+  let busy = false, merging = false, t = null;
+  async function sync(loud) {
+    if (busy) return; if (!key()) { if (loud) ask(); return; }
+    if (!navigator.onLine) { if (loud) toast('You are offline: the data saved on this device is in use. It syncs when you are back online.', 4000); return; }
+    busy = true; if (loud) { b.disabled = true; b.textContent = 'Syncing…'; }
+    try {
+      const r = await fetch(URL_, { method: 'POST', body: JSON.stringify({ k: key(), data: { statements, invDocs, overrides, customCats, ownerName } }) });
+      const j = await r.json();
+      if (!j.ok) { if (j.error === 'key') { try { localStorage.removeItem(KK); } catch (e) { } toast('That sync key was not accepted. Click "Make available offline" and type it again.', 6000); } else throw new Error(j.error || 'no answer'); }
+      else { merging = true; let n = 0; try { n = mergeData(j.data); if (j.data && j.data.overrides) { const o = JSON.stringify(overrides); overrides = { ...overrides, ...j.data.overrides }; if (JSON.stringify(overrides) !== o) n++; } } finally { merging = false; }
+        try { localStorage.setItem(LS, JSON.stringify({ statements, invDocs, overrides, customCats, pdfPw, ownerName })); localStorage.setItem(KT, String(Date.now())); } catch (e) { }
+        if (n) refresh(); note('Sync: this offline copy and your online app share the same data (Google Drive). ' + statements.length + ' statements' + (n ? `, ${n} new from the online app` : '') + '. Last synced ' + fmt(Date.now()) + '.');
+        if (loud) toast(`Offline ready ✓ — synced with your online app${n ? ` (${n} new items)` : ''}. It keeps itself up to date whenever you are online.`, 5000); }
+    } catch (e) { if (loud) toast('Could not reach your online app to sync (' + (e.message || e) + '). Your data here is safe; try again later.', 6000); }
+    busy = false; b.disabled = false; label(); net();
+  }
+  function ask() {
+    const k = prompt('Type your Personal Finances sync key (from Claude, e.g. ABCD-EFGH-JKLM-NPQR). It is kept on this device only.');
+    if (!k) return; try { localStorage.setItem(KK, k.trim().toUpperCase()); } catch (e) { } sync(true);
+  }
+  window.__offPush = () => { if (merging || !key()) return; clearTimeout(t); t = setTimeout(() => sync(false), 8000); };
+  b.addEventListener('click', () => key() ? sync(true) : ask());
+  window.addEventListener('online', () => { net(); sync(false); }); window.addEventListener('offline', net);
+  label(); net(); setTimeout(() => sync(false), 1500);
+})();
 initStore(); initDesktop();
 }
 </script><style id="logout-css">
