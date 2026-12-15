@@ -31,10 +31,17 @@ iframe{border:0;width:100%;height:100%;display:block;background:#fff}
   // the launcher opens the app directly instead, so Google can sign you in, and remembers that for this device.
   const w = document.getElementById('wait'), f = document.getElementById('f'), APP = f.getAttribute('src'), K = 'pf_direct2';
   let ready = false, gone = false;
-  const go = () => { if (ready || gone) return; gone = true; try { localStorage.setItem(K, '1'); } catch (e) {} location.replace(APP); };
+  const go = () => check.then(r => { if (!r || ready || gone) return; gone = true; try { localStorage.setItem(K, '1'); } catch (e) {} location.replace(APP); });
+  // No internet (or Google does not answer): open the offline app, which keeps the figures on this device
+  const OFF = '../offline/', toOff = () => { if (gone || ready) return; gone = true; let linked = false; try { linked = !!localStorage.getItem('pf-sync-last'); } catch (e) {}
+    if (linked) { location.replace(OFF); return; }
+    f.remove(); w.remove(); const h = document.createElement('div'); h.id = 'help'; h.innerHTML = '<div class="hb"><h2>No internet</h2><p>This icon opens your online app at Google, so it needs internet. The offline app works without it, but it has not been linked on this device yet.</p><p>Once, while you are online: open the offline app, choose <b>Make available offline</b> and type your sync key.</p><div class="hbtns"><a class="btn" href="' + OFF + '">Open the offline app</a><button class="btn ghost" onclick="location.reload()">Try again</button></div></div>'; document.body.append(h); };
+  const reach = () => { if (!navigator.onLine) return Promise.resolve(false); const c = new AbortController(), t = setTimeout(() => c.abort(), 7000); return fetch('https://script.google.com/favicon.ico', { mode: 'no-cors', cache: 'no-store', signal: c.signal }).then(() => true, () => false).then(r => { clearTimeout(t); return r; }); };
+  const check = reach().then(r => { if (!r) toOff(); return r; });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register(OFF + 'sw.js', { scope: OFF, updateViaCache: 'none' }).catch(() => {});   // keep the offline app ready on this device
   let direct = false; try { direct = localStorage.getItem(K) === '1'; } catch (e) {}
   if (/[?&]frame=1/.test(location.search)) { direct = false; try { localStorage.removeItem(K); } catch (e) {} }
-  if (direct) { go(); }
+  if (direct) { check.then(r => { if (r) go(); }); }
   else {
     addEventListener('message', e => { if (e.data && e.data.pf === 'ready') { ready = true; w.style.opacity = '0'; setTimeout(() => w.remove(), 500); } });
     f.addEventListener('load', () => setTimeout(go, 5000));
@@ -43,7 +50,7 @@ iframe{border:0;width:100%;height:100%;display:block;background:#fff}
   // "Update app" button inside the app asks the launcher to reload everything fresh
   addEventListener('message', async e => {
     if (!e.data || e.data.pf !== 'reload') return;
-    try { if ('caches' in window) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } if (navigator.serviceWorker) { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.update().catch(() => {}))); } } catch (x) {}
+    try { if ('caches' in window) { const ks = await caches.keys(); await Promise.all(ks.filter(k => /^pf-/.test(k)).map(k => caches.delete(k))); } if (navigator.serviceWorker) { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.update().catch(() => {}))); } } catch (x) {}
     const u = new URL(location.href); u.searchParams.set('v', Date.now()); location.replace(u.toString());
   });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

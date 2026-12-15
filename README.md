@@ -16,3 +16,7 @@ Install: open the github.io link, then
 Its data stays only on that phone or computer, in the browser – nothing is sent to GitHub or Google.
 Move data in and out with **Download backup** / **Data Input → Restore from backup** (restore adds and updates, it never deletes).
 Open https://dwdenwilliams9-sudo.github.io/personal-finance-dashboards/offline/ once while online, then install it.
+
+## Offline behaviour (keep this when updating the apps)
+
+The launchers open the live app at Google. With no internet, or when Google does not answer, they open `offline/` instead if this device was linked with the sync key. Each `sw.js` keeps its files in its own browser database and may delete only its own caches, because all apps on this web address share one cache.
