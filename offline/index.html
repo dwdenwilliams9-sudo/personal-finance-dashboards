@@ -699,7 +699,7 @@ details.esec .pm::before{content:'+';display:inline-grid;place-items:center;widt
 <li><b>Retirement:</b> Sentinel, PPS, Sanlam, Old Mutual, Liberty and Momentum Wealth.</li>
 <li><b>Death &amp; disability cover:</b> OUTsurance Life policy schedules, a broker's portfolio summary, employer group-risk certificates, short-term policy schedules, or your own cover list as CSV.</li>
 <li><b>Loans:</b> Nedbank home loan statements; FNB credit cards come from the bank statements.</li>
-<li><b>Net worth:</b> your Financials workbook (Excel).</li>
+<li><b>Net worth:</b> your Financials workbook (Excel). Statements always come first; the workbook is used only where no statement is loaded.</li>
 <li><b>Password-protected PDFs:</b> put the password in the file name, as in "(Password 12345678)", or the app will ask for it.</li>
 </ul>
 <p class="note">Statements are read on your own device and your data is saved privately for you alone; the line at the bottom of the page shows where.</p>
@@ -779,6 +779,7 @@ function parseFnbStatement(lines, fileName) {
     const desc = rest.slice(0, a.i).map(s => s.s).join(' ').replace(/\s+/g, ' ').trim();
     const v = num(a.m[1]);
     const credit = a.m[2] === 'Kt' || a.m[2] === 'Cr';
+    if (!isCard) { const B = amts[1], bv = num(B.m[1]) * (B.m[2] === 'Dt' || B.m[2] === 'Dr' ? -1 : 1), sv = credit ? v : -v; st.closing = st._b != null && Math.abs(r2(st._b + sv) - bv) < 0.02 ? bv : undefined; st._b = bv; }
     st.tx.push({ d: ymd(dm[0], dm[1]), desc: desc || (credit ? 'Unlabelled deposit' : isCard ? 'Card fees / interest' : 'Bank fee'), amt: credit ? v : -v, acct: st.account });
   }
   // reconciliation checks
@@ -795,6 +796,7 @@ function parseFnbStatement(lines, fileName) {
     const tc = all.match(/Krediet Transaksies:\s*\d+\s+([\d,]+\.\d{2})/), td = all.match(/Debiet Transaksies:\s*\d+\s+([\d,]+\.\d{2})/);
     if (tc && td) { st.check.ok = Math.abs(num(tc[1]) - cr) < 0.02 && Math.abs(num(td[1]) - dr) < 0.02; st.check.detail = `credits ${cr} vs bank ${tc[1]}; debits ${dr} vs bank ${td[1]}`; }
   }
+  delete st._b; if (st.closing === undefined) delete st.closing;
   st.id = st.account.replace(/\W/g, '') + '-' + (st.no || st.date);
   st.bank = 'FNB';
   return st;
@@ -2386,7 +2388,7 @@ if (typeof module !== 'undefined') module.exports = { parseRetirementPdf, parseR
 
 // Combine retirement statements into one register
 // Retirement rows vs the Financials balance-sheet workbook: match each workbook retirement line to a statement row (same rules as the balance sheet),
-// let a later workbook month replace the statement value, and add workbook-only products. Statement figures stay in stmtValue / stmtAsAt.
+// fill in a value only where no statement gives one, and add workbook-only products. Statements always win: the workbook is kept by hand and can hold errors.
 function applyRetFile(rows, bsf, today) {
   const curM = today.slice(0, 7), dig = s => String(s || '').replace(/[^0-9X]/gi, '').toUpperCase();
   const mEnd = m => { const [y, mo] = m.split('-').map(Number); const d = new Date(Date.UTC(y, mo, 0)).toISOString().slice(0, 10); return d > today ? today : d; };
@@ -2410,12 +2412,11 @@ function applyRetFile(rows, bsf, today) {
   for (const [r, xs] of hit) {
     if (r.provider === 'Sanlam') continue;
     const m = xs.map(x => x.m).sort().pop(), v = xs.filter(x => x.m === m).reduce((t, x) => t + (x.v || 0), 0);
-    if (!r.asAt || m > r.asAt.slice(0, 7)) {
-      r.stmtValue = r.value; r.stmtAsAt = r.asAt; r.stmtSrc = r.src;
+    if (r.value == null) { // a statement figure always wins over the manually kept workbook, even when the workbook month is later
       r.value = v; r.asAt = mEnd(m); r.src = 'Financials balance sheet';
       r.ageDays = Math.round((new Date(today + 'T00:00:00Z') - new Date(r.asAt + 'T00:00:00Z')) / 864e5);
       if (r.contribToDate != null) r.growth = r.value - r.contribToDate;
-      (r.notes = r.notes || []).unshift(`Balance sheet ${m}: ${Math.round(v).toLocaleString('en-ZA')} (later than the statement of ${r.stmtAsAt || 'unknown date'}: ${r.stmtValue != null ? Math.round(r.stmtValue).toLocaleString('en-ZA') : '-'})`);
+      (r.notes = r.notes || []).unshift(`From your Financials balance sheet (${m}); no statement value loaded yet`);
     }
   }
 }
@@ -2463,7 +2464,11 @@ function buildRetirement(docs, todayISO) {
     if (!sen) rows.push(s);
     s.bsValue = sen ? sen.value : null; s.bsDate = sen ? sen.asAt : null;
     if (csv && (!s.asAt || csv.asAt > s.asAt)) { s.value = csv.value; s.asAt = csv.asAt; s.src = 'Sentinel activity summary'; s.ytdContrib = csv.ytdContrib; s.ytdOpen = csv.ytdOpen; s.ytdGains = csv.ytdGains; s.ytdFees = csv.ytdFees; s.ytdPeriod = csv.period; }
-    if (csv && csv.monthly) s.monthly = csv.monthly;
+    const csvs = byId['SEN-CSV'] || [], csvDays = c => { const p = String(c.period || '').match(/(\d{4})\/(\d{2})\/(\d{2})\s*-\s*(\d{4})\/(\d{2})\/(\d{2})/); return p ? (Date.UTC(+p[4], p[5] - 1, +p[6]) - Date.UTC(+p[1], p[2] - 1, +p[3])) / 864e5 : 0; };
+    if (csvs.length) s.history = (s.history || []).concat(csvs.filter(c => c.asAt && c.value != null).map(c => ({ d: c.asAt, v: c.value, src: c.src })));
+    if (csv && s.src === 'Sentinel activity summary') { const w = csvs.filter(c => String(c.asAt).slice(0, 4) === csv.asAt.slice(0, 4)).sort((a, b) => csvDays(b) - csvDays(a))[0]; if (w) { s.ytdContrib = w.ytdContrib; s.ytdOpen = w.ytdOpen; s.ytdGains = w.ytdGains; s.ytdFees = w.ytdFees; s.ytdPeriod = w.period; } }
+    const csvM = csvs.find(c => c.monthly); // newest summary that shows a contribution (a part-month one may not)
+    if (csvM) s.monthly = csvM.monthly;
     if (swb) { s.contribToDate = swb.latest.contrib; s.irr = swb.latest.irr; s.series = swb.series; if (!s.value) { s.value = swb.latest.balance; s.asAt = swb.latest.asAt; } }
     if (!s.start && s.entry) s.start = s.entry;
     if (!s.monthly && swb && swb.latest.monthly) s.monthly = swb.latest.monthly;
@@ -2487,7 +2492,7 @@ function buildRetirement(docs, todayISO) {
     if (r.illusLow) notes.push(`Illustrative at ${r.illusDate ? r.illusDate.slice(0, 4) : 'retirement'}: ${Math.round(r.illusLow).toLocaleString('en-ZA')}–${Math.round(r.illusHigh).toLocaleString('en-ZA')}`);
     r.notes = notes;
   }
-  // Financials balance sheet: where your workbook has a later month than the statement, its number is used (Sanlam stays on statements, whose transfer value includes the Wealth Bonus); products only on the balance sheet are added
+  // Financials balance sheet: used only for products without a statement
   const bsf = (docs || []).filter(d => d.kind === 'bs-file').sort((a, b) => String(a.added || '').localeCompare(String(b.added || ''))).pop();
   if (bsf) applyRetFile(rows, bsf, todayISO || new Date().toISOString().slice(0, 10));
   const order = { Sentinel: 0, PPS: 1, Sanlam: 2, 'Old Mutual': 3, Liberty: 4, Momentum: 5 };
@@ -2594,7 +2599,7 @@ function retView(RET0, opts) {
   rows.filter(r => r.notes && r.notes.some(n => /Regulation 28/.test(n))).forEach(r => flags.push(`<b>${esc(r.provider)} ${esc(r.plan)}</b>: ${esc(r.reg28)}. Equity is above the 75% Regulation 28 limit; three non-compliant quarters in a row lead to a forced rebalance.`));
   rows.filter(stale).forEach(r => flags.push(`<b>${esc(r.provider)} ${esc(r.plan)}</b>: latest statement is from ${esc(MY(r.asAt))}; drop in a newer one to update the value.`));
   if (flags.length) html += `<div class="flags"><h2>Worth a look</h2><ul>${flags.map(f => `<li>${f}</li>`).join('')}</ul></div>`;
-  html += `<details class="inotes"><summary>Where these figures come from</summary><ul><li>Each product shows its latest statement; older statements fill in details the newer one leaves out (dates, contribution rates).</li><li><b>Sentinel:</b> the value comes from the newest of the activity summary (CSV), benefit statement and your contribution workbook; the two-pot split and projections come from the annual benefit statement.</li><li><b>PPS:</b> market values and IRR from the PPS statement; contributions for the 2026 annuity come from your PPS workbook. The Profit-Share Account vests from age 60.</li><li><b>Sanlam:</b> each plan shows its fund value (excluding the Wealth Bonus), then the Wealth Bonus and the payback less transfer charges on their own lines; these add up to the transfer value, which is the only Sanlam figure used on the balance sheet.</li><li><b>Old Mutual:</b> quarterly statement market values. <b>Liberty:</b> investment value from the policy summary.</li><li><b>Momentum</b> (Name 2): Momentum Wealth Pension Preservation Fund statements. The value is the total market value on the latest statement; the value-over-time line is units held × unit price on each transaction date, and the two-pot split comes from the newest detailed statement.</li></ul></details>`;
+  html += `<details class="inotes"><summary>Where these figures come from</summary><ul><li>Statements always come first. Your Financials workbook is used only for a product without a statement.</li><li>Each product shows its latest statement; older statements fill in details the newer one leaves out (dates, contribution rates).</li><li><b>Sentinel:</b> the value comes from the newest of the activity summary (CSV), benefit statement and your contribution workbook; the two-pot split and projections come from the annual benefit statement.</li><li><b>PPS:</b> market values and IRR from the PPS statement; contributions for the 2026 annuity come from your PPS workbook. The Profit-Share Account vests from age 60.</li><li><b>Sanlam:</b> each plan shows its fund value (excluding the Wealth Bonus), then the Wealth Bonus and the payback less transfer charges on their own lines; these add up to the transfer value, which is the only Sanlam figure used on the balance sheet.</li><li><b>Old Mutual:</b> quarterly statement market values. <b>Liberty:</b> investment value from the policy summary.</li><li><b>Momentum</b> (Name 2): Momentum Wealth Pension Preservation Fund statements. The value is the total market value on the latest statement; the value-over-time line is units held × unit price on each transaction date, and the two-pot split comes from the newest detailed statement.</li></ul></details>`;
   return html;
 }
 if (typeof module !== 'undefined') module.exports = { retView };
@@ -3080,14 +3085,25 @@ function buildBalanceSheet(docs, statements, todayISO) {
   // ---- retirement: latest statement point on or before each month end
   if (RET) for (const r0 of RET.rows) {
     if (r0.fromBS) continue; // shown from your workbook line below
-    const r = r0.stmtValue !== undefined ? { ...r0, value: r0.stmtValue, asAt: r0.stmtAsAt } : r0;
+    const r = r0;
     // Sanlam: transfer value incl. Wealth Bonus only (never fund value plus a separate bonus line)
     const pts = (r.history || []).filter(h => (h.bv != null || h.v != null) && h.d).map(h => ({ d: h.d, v: h.bv != null ? h.bv : h.v, k: 1 }));
     if (r.asAt && r.value != null) pts.push({ d: r.asAt, v: r.bv != null ? r.bv : r.value, k: 1 });
     (r.series || []).forEach(p => { if (p.d && p.bal != null && p.d <= today) pts.push({ d: p.d, v: p.bal, k: 0 }); });
     (r.stmtPts || []).forEach(p => { if (p.d && p.v != null && p.d <= today) pts.push({ d: p.d, v: p.v, k: 1 }); });
     const ln = line('ret:' + r.id, { grp: 'ret', inst: r.provider, label: `${r.product}${r.plan ? ' ' + r.plan : ''}${r.provider === 'Sanlam' ? ' (transfer value incl. Wealth Bonus)' : ''}`, owner: r.owner || 'Name 1', digits: dig(r.plan), plan: r.plan, product: r.product, provider: r.provider, sort: r.provider });
-    for (const m of months) { const me = mEndOf(m); const c = pts.filter(p => p.d <= me).sort((a, b) => a.d.slice(0, 7).localeCompare(b.d.slice(0, 7)) || a.k - b.k || a.d.localeCompare(b.d)).pop(); if (c) ln.cells[m] = { v: c.v, src: c.k ? 'stmt' : 'wb', asAt: c.d }; }
+    for (const m of months) { const me = mEndOf(m); const c = pts.filter(p => p.d <= me).sort((a, b) => a.d.slice(0, 7).localeCompare(b.d.slice(0, 7)) || a.k - b.k || a.d.localeCompare(b.d)).pop(); if (c) ln.cells[m] = { v: c.v, src: !c.k ? 'wb' : c.d.slice(0, 7) < m ? 'carried' : 'stmt', asAt: c.d };
+      if (c && c.k && c.d.slice(0, 7) < m) { const nx = pts.filter(p => p.d > me).sort((a, b) => a.d.localeCompare(b.d))[0]; if (nx) { const t = (new Date(me) - new Date(c.d)) / (new Date(nx.d) - new Date(c.d)); Object.assign(ln.cells[m], { v: c.v + (nx.v - c.v) * t, src: 'est', base: c.v, interp: [c.d, nx.d] }); } } } // between two statements: a straight line
+  }
+  // ---- bank accounts: closing balance of the latest bank statement on or before each month end (an account already in the investment register is not repeated)
+  {
+    const closeOf = s => { if (s.closing != null) return s.closing; const c = String(s.check && s.check.detail || '').match(/closing (-?[\d.]+)/); return c ? parseFloat(c[1]) : null; };
+    const by = {}; (statements || []).filter(s => s.type === 'current' && s.date && closeOf(s) != null).forEach(s => (by[s.account] = by[s.account] || []).push(s));
+    for (const [acc, list] of Object.entries(by)) {
+      const tail = (acc.match(/(\d{4})$/) || [])[1]; if (!tail || Object.values(L).some(l => l.grp === 'inv' && l.digits && l.digits.endsWith(tail) && String(l.inst).split(' ')[0] === String(list[0].bank).split(' ')[0])) continue;
+      const ln = line('cash:' + acc, { grp: 'cash', inst: list[0].bank, label: (list[0].bank === 'FNB' ? 'FNB ' : '') + acc, tail });
+      for (const m of months) { const me = mEndOf(m), s = list.filter(x => x.date <= me).sort((a, b) => a.date.localeCompare(b.date)).pop(); if (s) ln.cells[m] = { v: closeOf(s), src: s.date.slice(0, 7) < m ? 'carried' : 'stmt', asAt: s.date }; }
+    }
   }
   // ---- liabilities
   if (LIAB) for (const r of LIAB.rows) {
@@ -3106,6 +3122,10 @@ function buildBalanceSheet(docs, statements, todayISO) {
       let cands = [];
       if (f.grp === 'inv' && /cash connection/i.test(f.label)) cands = stmtLines.filter(l => l.key === 'inv:CC');
       else if (f.grp === 'inv' || f.grp === 'liab') cands = stmtLines.filter(l => l.grp === f.grp && l.digits && l.digits.length >= 8 && fd.includes(l.digits));
+      else if (f.grp === 'cash') { // the same account by its full number (investment register) or bank and last four digits (bank statements)
+        const ref = dig(f.ref), b0 = txt.replace(/[^a-z ]/g, ' ').trim();
+        cands = ref.length < 8 ? [] : stmtLines.filter(l => (l.grp === 'inv' && l.digits && l.digits.length >= 8 && l.digits === ref) || (l.grp === 'cash' && l.tail && ref.endsWith(l.tail) && b0.includes(String(l.inst).toLowerCase())));
+      }
       else if (f.grp === 'ret') {
         cands = stmtLines.filter(l => l.grp === 'ret' && ((l.digits && l.digits.length >= 7 && fd.includes(l.digits)) || (l.provider && txt.includes(l.provider.toLowerCase()) && !(l.digits && l.digits.length >= 7 && /\d{7}/.test(fd) && !fd.includes(l.digits) && l.provider !== 'Sentinel' && l.provider !== 'PPS'))));
         cands = cands.filter(l => /profit/i.test(f.label) === /profit/i.test(l.product || ''));
@@ -3119,8 +3139,8 @@ function buildBalanceSheet(docs, statements, todayISO) {
       if (['cash', 'prop', 'veh', 'other'].includes(f.grp) || months.some(m => f.vals[m])) fileOnly.push(f);
     }
   }
-  // your workbook fills months before the first statement, and replaces a retirement statement value whenever its month is later than the statement (Sanlam stays on statements)
-  for (const ln of Object.values(L)) if (ln.file) for (const m of months) if (!ln.cells[m] || ln.cells[m].src === 'sum' || (ln.grp === 'ret' && ln.provider !== 'Sanlam' && ln.cells[m].asAt && ln.cells[m].asAt.slice(0, 7) < m)) { const fv = ln.file.reduce((t, f) => f.vals[m] != null ? (t || 0) + f.vals[m] : t, null); if (fv != null) ln.cells[m] = { v: ln.grp === 'liab' ? Math.abs(fv) : fv, src: 'file' }; }
+  // statements always win; your workbook only fills months that no statement covers (before the first statement)
+  for (const ln of Object.values(L)) if (ln.file) for (const m of months) if (!ln.cells[m] || ln.cells[m].src === 'sum') { const fv = ln.file.reduce((t, f) => f.vals[m] != null ? (t || 0) + f.vals[m] : t, null); if (fv != null) ln.cells[m] = { v: ln.grp === 'liab' ? Math.abs(fv) : fv, src: 'file' }; }
   // your workbook's separate Sanlam Wealth Bonus line is already inside the statement transfer values: drop it wherever a Sanlam statement value exists
   const sanM = new Set(); Object.values(L).forEach(l => { if (l.grp === 'ret' && l.provider === 'Sanlam') months.forEach(m => { const c = l.cells[m]; if (c && c.src !== 'file') sanM.add(m); }); });
   fileOnly.forEach((f, i) => { if (f.grp === 'ret' && /sanlam/i.test(f.label) && /wealth bonus/i.test(f.label)) fileOnly[i] = { ...f, vals: Object.fromEntries(Object.entries(f.vals).filter(([m]) => !sanM.has(m))) }; });
@@ -3230,7 +3250,7 @@ function bsView(BS, opts) {
   const blank = m => perOf(m).filter(c => c !== 'amt').map(() => '<td></td>').join('');
   body += `<tr class="tot"><td>Movement on previous month-end</td>${X.mov.map((v, i) => (per.includes('amt') ? `<td class="${v < 0 ? 'neg' : ''}">${v == null ? '–' : esc((v >= 0 ? '+' : '') + R0(v))}</td>` : '') + blank(ms[i])).join('')}</tr>`;
   if (BS.file && BS.file.netWorth && !X.owner && per.includes('amt')) body += `<tr><td class="muted">Net worth per your Financials workbook</td>${ms.map(m => `<td class="muted">${BS.file.netWorth[m] != null ? esc(R0(BS.file.netWorth[m])) : '–'}</td>` + blank(m)).join('')}</tr><tr><td class="muted">Difference (statements less workbook)</td>${ms.map((m, i) => `<td class="muted">${BS.file.netWorth[m] != null ? esc(R0(X.nw[i] - BS.file.netWorth[m])) : '–'}</td>` + blank(m)).join('')}</tr>`;
-  html += `<p class="note bs-legend"><span class="bs-stmt">R 1 000</span> statement · <span class="bs-est">≈ R 1 000</span> estimated between or after statements · <span class="bs-carried">R 1 000</span> carried forward from the latest statement · <span class="bs-file">R 1 000</span> from your Financials workbook. Hover over any amount for its source and date.</p>`;
+  html += `<p class="note bs-legend"><span class="bs-stmt">R 1 000</span> statement · <span class="bs-est">≈ R 1 000</span> estimated between or after statements · <span class="bs-carried">R 1 000</span> carried forward from the latest statement · <span class="bs-file">R 1 000</span> from your Financials workbook, used only where no statement is loaded. Hover over any amount for its source and date.</p>`;
   html += `<div class="scroll"><table class="itab bs cft">${'<thead>' + head + '</thead>'}<tbody>${body}</tbody></table></div>`;
   // notes
   const flags = [];
@@ -3239,7 +3259,7 @@ function bsView(BS, opts) {
   const car = BS.lines.filter(l => l.grp === 'liab' && ms.some(m => l.cells[m] && l.cells[m].src === 'carried'));
   car.forEach(l => { const c = ms.map(m => l.cells[m]).find(c => c && c.src === 'carried'); flags.push(`<b>${esc(l.label)}</b>: the latest statement is dated ${esc(MY(c.asAt))}; later months carry that balance forward until the next statement is added.`); });
   flags.push('The whole-family balance sheet includes everyone’s investments (Name 1, Name 2 and Name 3), including deposits your workbook backs out. Name 2’s and Name 3’s balance sheets show their own investments and retirement funds (Name 2’s Momentum preservation fund); Name 1’s shows his investments and retirement funds with all the other assets and the liabilities.');
-  flags.push('Deposits between two statements are estimated in a straight line between them; after the latest statement, interest is added at the deposit rate.');
+  flags.push('Deposits and retirement funds between two statements are estimated in a straight line between them; after the latest statement, interest is added at the deposit rate.');
   html += `<div class="flags"><h2>How this is built</h2><ul>${flags.map(f => `<li>${f}</li>`).join('')}</ul></div>`;
   return html;
 }
@@ -3325,10 +3345,11 @@ async function drvList() {
   const r = await mcpD.callTool(DRV_SRV, 'search_files', { query: "title = '" + DRV_NAME + "' and trashed = false", orderBy: 'modifiedTime desc', excludeContentSnippets: true, pageSize: 10 });
   const p = drvPayload(r), f = drvFind(p, o => Array.isArray(o.files)); return (f ? f.files : []).filter(x => x.title === DRV_NAME);
 }
-function mergeData(d) { // union: nothing is lost from either side
+const stampOf = x => String(x && (x.savedTs || x.added) || ''); // when a document was loaded; a later load replaces an earlier one in every copy
+function mergeData(d) { // union: nothing is lost from either side; the same document loaded later wins
   if (!d) return 0; let n = 0;
-  const ids = new Set(statements.map(s => s.id)); for (const s of (d.statements || [])) if (!ids.has(s.id)) { statements.push(s); n++; saveStatement(s); }
-  const iv = new Set(invDocs.map(x => x.id)); for (const x of (d.invDocs || [])) if (!iv.has(x.id)) { invDocs.push(x); n++; saveInv(x); }
+  for (const s of (d.statements || [])) { if (!s || !s.id) continue; const i = statements.findIndex(y => y.id === s.id); if (i < 0) statements.push(s); else if (stampOf(s) > stampOf(statements[i])) statements[i] = s; else continue; n++; saveStatement(s); }
+  for (const x of (d.invDocs || [])) { if (!x || !x.id) continue; const i = invDocs.findIndex(y => y.id === x.id); if (i < 0) invDocs.push(x); else if (stampOf(x) > stampOf(invDocs[i])) invDocs[i] = x; else continue; n++; saveInv(x); }
   if (d.ownerName && !ownerName) { ownerName = d.ownerName; applyName(); }
   const before = JSON.stringify(overrides); overrides = { ...(d.overrides || {}), ...overrides }; let cc = false; for (const c of (d.customCats || [])) if (!customCats.some(x => x.name === c.name)) { customCats.push(c); cc = true; }
   if (cc) applyCustom(); if (cc || JSON.stringify(overrides) !== before) { n++; saveOverrides(); }
@@ -3338,10 +3359,10 @@ async function driveSync(quiet) {
   if (!mcpD) return;
   try {
     if (!quiet) note('Sync: reading your Google Drive copy (shared with the GitHub app)…');
-    const files = await drvList(); let n = 0, have = -1;
-    if (files.length) { const r = await mcpD.callTool(DRV_SRV, 'download_file_content', { fileId: files[0].id }); const t = drvText(drvPayload(r)); let d = null; try { d = t ? JSON.parse(t) : null; } catch (e) { } if (d) have = (d.statements || []).length + (d.invDocs || []).length; n = mergeData(d); }
+    const files = await drvList(); let n = 0, have = -1, newer = false;
+    if (files.length) { const r = await mcpD.callTool(DRV_SRV, 'download_file_content', { fileId: files[0].id }); const t = drvText(drvPayload(r)); let d = null; try { d = t ? JSON.parse(t) : null; } catch (e) { } if (d) have = (d.statements || []).length + (d.invDocs || []).length; n = mergeData(d); if (d) { const M = {}; [...(d.statements || []), ...(d.invDocs || [])].forEach(x => { M[x.id] = stampOf(x); }); newer = [...statements, ...invDocs].some(x => x.id in M && stampOf(x) > M[x.id]); } }
     drvReady = true; if (n) refresh();
-    if (statements.length + invDocs.length > have) drvPush(true); // this copy holds something the Drive file lacks
+    if (newer || statements.length + invDocs.length > have) drvPush(true); // this copy holds something the Drive file lacks
     note('Sync: on — this copy and the GitHub app share your Google Drive file. ' + statements.length + ' statements loaded' + (n ? ', ' + n + ' new from Drive' : '') + '.');
   } catch (e) { note('Sync with Google Drive is off (' + ((e && (e.code || e.message)) || e) + '). Data here is kept in your Claude account only.'); }
 }
@@ -3427,7 +3448,7 @@ async function xlsxRows(file) {
 }
 const invId = d => ('inv-' + d.key + (d.kind === 'summary' || d.kind === 'sentinel' || d.kind === 'bs-file' ? '' : '-' + (d.date || 'x'))).replace(/[^A-Za-z0-9_.~:@+-]/g, '-');
 async function addInv(d, f) {
-  d.id = invId(d); d.file = f.name; d.added = new Date().toISOString().slice(0, 10);
+  d.id = invId(d); d.file = f.name; d.savedTs = new Date().toISOString(); d.added = d.savedTs.slice(0, 10);
   const i = invDocs.findIndex(x => x.id === d.id); if (i >= 0) invDocs[i] = d; else invDocs.push(d);
   await saveInv(d); return i >= 0;
 }
@@ -3452,7 +3473,7 @@ async function addFiles(files, folder) {
       const lines = await pdfLines(f);
       let s = null; try { s = parseStatement(lines, f.name); } catch (e) { s = null; }
       if (s) {
-        s.added = new Date().toISOString().slice(0, 10);
+        s.savedTs = new Date().toISOString(); s.added = s.savedTs.slice(0, 10);
         const i = statements.findIndex(x => x.id === s.id);
         if (i >= 0) statements[i] = s; else statements.push(s);
         await saveStatement(s); gotBank = true;
