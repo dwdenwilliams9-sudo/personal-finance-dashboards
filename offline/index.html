@@ -591,6 +591,7 @@ body.dragging .drop{border-color:var(--pink);color:var(--ink)}
 #tip b{display:block;font-size:13px;margin-bottom:2px}
 .fig rect.hov{fill:transparent;cursor:crosshair}.fig rect.hov:hover{fill:#ffffff14}
 .gbar[data-tip]:hover{background:var(--band)}
+.hcol{fill:transparent;cursor:crosshair}.hcol:hover{fill:#4fa3d91f}.hmk{pointer-events:none}
 #pv{position:fixed;inset:0;z-index:12;background:#3a4450;display:flex;flex-direction:column}
 .pvbar{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;padding:10px max(3vw,12px);background:var(--sea);color:#fff}.pvbar .muted{color:#b8c7d6}.pvnote{font-size:13px;color:#b8c7d6}
 .pvbtns{display:flex;gap:8px}#pvpages{flex:1;overflow:auto;padding:18px;display:grid;gap:18px;justify-items:center}
@@ -2470,6 +2471,8 @@ function buildRetirement(docs, todayISO) {
     const csvM = csvs.find(c => c.monthly); // newest summary that shows a contribution (a part-month one may not)
     if (csvM) s.monthly = csvM.monthly;
     if (swb) { s.contribToDate = swb.latest.contrib; s.irr = swb.latest.irr; s.series = swb.series; if (!s.value) { s.value = swb.latest.balance; s.asAt = swb.latest.asAt; } }
+    if (s.series && s.history) { const by = {}; s.history.filter(h => h.d && h.v != null).sort((a, b) => a.d.localeCompare(b.d)).forEach(h => { by[h.d.slice(0, 7)] = h; }); // a statement value replaces the workbook value of the same month
+      s.series = s.series.map(p => { const h = by[String(p.d).slice(0, 7)]; return h ? { ...p, bal: h.v, d: h.d, stmt: true } : p; }); }
     if (!s.start && s.entry) s.start = s.entry;
     if (!s.monthly && swb && swb.latest.monthly) s.monthly = swb.latest.monthly;
     if (!s.monthly && s.salary && s.rateTot) s.monthly = s.salary * s.rateTot;
@@ -2568,7 +2571,7 @@ function retView(RET0, opts) {
     const yrs = []; for (let y = +P[0].d.slice(0, 4) + 1; y <= +P[P.length - 1].d.slice(0, 4); y++) yrs.push(y);
     const grid = [0.25, 0.5, 0.75, 1].map(f => { const v = vmax * f; return `<line x1="${pad}" x2="${W - 8}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--rule)" stroke-width="0.6"/><text x="${pad - 4}" y="${(Y(v) + 3).toFixed(1)}" font-size="10" text-anchor="end" fill="var(--muted)">${(v / 1e6).toFixed(2)}m</text>`; }).join('');
     const ticks = yrs.map(y => `<line x1="${X(y + '-01-01').toFixed(1)}" x2="${X(y + '-01-01').toFixed(1)}" y1="${Hh - 20}" y2="${Hh - 16}" stroke="var(--muted)"/><text x="${X(y + '-01-01').toFixed(1)}" y="${Hh - 4}" font-size="10" text-anchor="middle" fill="var(--muted)">${y}</text>`).join('');
-    const dots = P.filter((p, i) => i % 3 === 0 || i === P.length - 1).map(p => `<circle cx="${X(p.d).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="5" fill="transparent" data-tip="${esc(MY(p.d) + '\n' + RC(p.v))}"/>`).join('');
+    const dots = hoverCols(P.map(p => ({ x: X(p.d), ys: [[Y(p.v), '#0a2540']], tip: `${MY(p.d)}\nValue: ${RC(p.v)}${r.invested ? `\nGrowth since transfer: ${R0(p.v - r.invested)}` : ''}` })), pad, W, 8, Hh - 20, esc);
     const inv = r.invested ? `<line x1="${pad}" x2="${W - 8}" y1="${Y(r.invested).toFixed(1)}" y2="${Y(r.invested).toFixed(1)}" stroke="#ff5c8a" stroke-dasharray="4 4" stroke-width="1"/><text x="${W - 10}" y="${(Y(r.invested) - 4).toFixed(1)}" font-size="10" text-anchor="end" fill="#ff5c8a">transferred in ${esc(R0(r.invested))}</text>` : '';
     html += `<div class="ihead" style="margin-top:22px"><div><h2 style="margin:0">${esc(r.provider)} ${esc(r.plan)}: value over time${r.owner && r.owner !== 'Name 1' ? ' · ' + esc(r.owner) : ''}</h2><p class="note" style="margin:0">${esc(r.product)} · ${esc(r.fund || '')} · from ${esc(MY(P[0].d))} to ${esc(MY(P[P.length - 1].d))}, units held × unit price on each transaction date</p></div></div>`;
     html += `<svg viewBox="0 0 ${W} ${Hh}" style="width:100%;height:auto;max-height:220px" role="img" aria-label="Value over time">${grid}${ticks}${inv}<path d="${path}" fill="none" stroke="#0a2540" stroke-width="2"/>${dots}</svg>`;
@@ -2594,7 +2597,7 @@ function retView(RET0, opts) {
       ${sen.rateTot ? row('Contribution rate', `${PCT(sen.rateEr)} employer + ${PCT(sen.rateEe)} you = ${PCT(sen.rateTot)}`) : ''}${sen.salary ? row('Fund salary', R0(sen.salary) + ' a month') : ''}
       ${pots.vested != null ? `<h3>Two-pot components at ${esc(MY(sen.bsDate))}</h3>${row('Savings pot (can withdraw)', R0(pots.savings))}${row('Retirement pot (preserved)', R0(pots.retirement))}${row('Vested (before Sep 2024)', R0(pots.vested))}` : ''}
       ${P.mid ? `<h3>Projected at age 60 (fund's view)</h3>${['low', 'mid', 'high'].filter(k => P[k]).map(k => row({ low: 'Conservative (CPI + 2%)', mid: 'Realistic (CPI + 4%)', high: 'Optimistic (CPI + 5%)' }[k], `${R0(P[k].capital)} · ${R0(P[k].pension)}/month · ${Math.round(P[k].replace * 100)}%`)).join('')}` : ''}</div>
-      ${n > 1 ? `<div class="sfig"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Sentinel balance and contributions over time"><path d="${path('acc')}" fill="none" stroke="#4fa3d9" stroke-width="2"/><path d="${path('bal')}" fill="none" stroke="#ff5c8a" stroke-width="2.2"/></svg><div class="legend2"><span><i style="background:#ff5c8a"></i>Fund balance</span><span><i style="background:#4fa3d9"></i>Contributions</span><span class="muted">${esc(MY(ser[0].d))} – ${esc(MY(ser[n - 1].d))}</span></div>${sen.irr != null ? `<p class="note">Since ${esc(MY(ser[0].d))}: contributions ${esc(R0(sen.contribToDate))}, growth ${esc(R0(sen.growth))}, IRR ${esc(PCT(sen.irr))} a year (from your contribution workbook).</p>` : ''}</div>` : ''}</div>`;
+      ${n > 1 ? `<div class="sfig"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Sentinel balance and contributions over time"><path d="${path('acc')}" fill="none" stroke="#4fa3d9" stroke-width="2"/><path d="${path('bal')}" fill="none" stroke="#ff5c8a" stroke-width="2.2"/>${hoverCols(ser.map((p, i) => ({ x: x(i), ys: [[y(p.acc || 0), '#4fa3d9'], [y(p.bal || 0), '#ff5c8a']], tip: `${MY(p.d)}\nFund balance: ${R0(p.bal || 0)}${p.stmt ? ' (statement)' : ''}\nContributions: ${R0(p.acc || 0)}\nGrowth: ${R0((p.bal || 0) - (p.acc || 0))}` })), 0, W, 0, H, esc)}</svg><div class="legend2"><span><i style="background:#ff5c8a"></i>Fund balance</span><span><i style="background:#4fa3d9"></i>Contributions</span><span class="muted">${esc(MY(ser[0].d))} – ${esc(MY(ser[n - 1].d))}</span></div>${sen.irr != null ? `<p class="note">Since ${esc(MY(ser[0].d))}: contributions ${esc(R0(sen.contribToDate))}, growth ${esc(R0(sen.growth))}, IRR ${esc(PCT(sen.irr))} a year (from your contribution workbook).</p>` : ''}</div>` : ''}</div>`;
   }
   const flags = [];
   rows.filter(r => r.notes && r.notes.some(n => /Regulation 28/.test(n))).forEach(r => flags.push(`<b>${esc(r.provider)} ${esc(r.plan)}</b>: ${esc(r.reg28)}. Equity is above the 75% Regulation 28 limit; three non-compliant quarters in a row lead to a forced rebalance.`));
@@ -2865,6 +2868,11 @@ function riskView(RK, opts) {
 if (typeof module !== 'undefined') module.exports = { riskView };
 
 // Liability statement readers: Nedbank home loan (quarterly / annual statement, Afrikaans or English)
+// Graph hover: one invisible full-height column per point, reaching halfway to its neighbours, so a value shows anywhere on the graph.
+// P: [{ x, tip, ys: [[y, colour], …] }]; ys mark the line(s) at that point
+function hoverCols(P, x0, x1, top, bottom, esc) {
+  return P.map((p, i) => { const a = i ? (P[i - 1].x + p.x) / 2 : x0, b = i < P.length - 1 ? (p.x + P[i + 1].x) / 2 : x1; return `<rect class="hcol" x="${a.toFixed(2)}" y="${top}" width="${Math.max(0.1, b - a).toFixed(2)}" height="${bottom - top}" data-tip="${esc(p.tip)}"${p.ys ? ` data-hm="${esc(JSON.stringify([+p.x.toFixed(2), top, bottom, p.ys.map(([y, c]) => [+y.toFixed(2), c])]))}"` : ''}/>`; }).join('');
+}
 // Every item belongs to someone: the person named on the statement or in the file, otherwise always the default owner
 const DEFAULT_OWNER = 'Name 1';
 const ownerFor = o => { const t = String(o == null ? '' : o).trim(); return !t || /^(closed|matured|paid|new|old|reinvested|renewed|transferred|current|estimate|joint|none|unknown|n\/?a|[\d ]+)$/i.test(t) ? DEFAULT_OWNER : t; };
@@ -2995,9 +3003,9 @@ function liabView(LB, opts) {
   for (const r of rows.filter(x => LB.hist[x.id])) {
     const H = LB.hist[r.id], ms = H.months;
     const W = 1000, Hh = 170, mx = Math.max(1, ...ms.map(m => Math.max(m.close || 0, m.open || 0))), bw = W / Math.max(1, ms.length);
-    const bars = ms.map((m, i) => { const h = Math.max(1, (m.close || 0) / mx * (Hh - 24)); return `<rect x="${(i * bw + bw * 0.15).toFixed(1)}" y="${(Hh - 18 - h).toFixed(1)}" width="${(bw * 0.7).toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${m.gap ? 'var(--rule)' : '#0a2540'}" data-tip="${esc(`${MY(m.m)}${m.gap ? ' (no statement loaded)' : ''}\nClosing balance ${RC(m.close || 0)}\nRedraws ${RC(m.advance)} · repayments ${RC(-m.repayment)}\nInterest ${RC(m.interest)} · fees ${RC(m.fee)}`)}"/>${i % 3 === 0 ? `<text x="${(i * bw + bw / 2).toFixed(1)}" y="${Hh - 4}" font-size="11" text-anchor="middle" fill="var(--mute)">${MON[+m.m.slice(5) - 1]} ${m.m.slice(2, 4)}</text>` : ''}`; }).join('');
+    const bars = ms.map((m, i) => { const h = Math.max(1, (m.close || 0) / mx * (Hh - 24)); return `<rect x="${(i * bw + bw * 0.15).toFixed(1)}" y="${(Hh - 18 - h).toFixed(1)}" width="${(bw * 0.7).toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${m.gap ? 'var(--rule)' : '#0a2540'}"/>${i % 3 === 0 ? `<text x="${(i * bw + bw / 2).toFixed(1)}" y="${Hh - 4}" font-size="11" text-anchor="middle" fill="var(--mute)">${MON[+m.m.slice(5) - 1]} ${m.m.slice(2, 4)}</text>` : ''}`; }).join('');
     html += `<div class="ihead" style="margin-top:22px"><div><h2 style="margin:0">${esc(r.lender)} ${esc(r.acct)}: monthly movement</h2><p class="note" style="margin:0">${esc(r.product)} · from ${H.months.length ? esc(MY(H.months[0].m)) : '–'} · ${r.statements} statements</p></div></div>`;
-    html += `<svg viewBox="0 0 ${W} ${Hh}" style="width:100%;height:auto;max-height:200px" role="img" aria-label="Closing balance by month">${bars}</svg>`;
+    html += `<svg viewBox="0 0 ${W} ${Hh}" style="width:100%;height:auto;max-height:200px" role="img" aria-label="Closing balance by month">${bars}${hoverCols(ms.map((m, i) => ({ x: i * bw + bw / 2, tip: `${MY(m.m)}${m.gap ? ' (no statement loaded)' : ''}\nClosing balance ${RC(m.close || 0)}\nRedraws ${RC(m.advance)} · repayments ${RC(-m.repayment)}\nInterest ${RC(m.interest)} · fees ${RC(m.fee)}` })), 0, W, 0, Hh, esc)}</svg>`;
     let b2 = '';
     for (const y of H.years) {
       const tx = y.bankTax;
@@ -3227,7 +3235,8 @@ function bsView(BS, opts) {
   // chart
   const W = 1000, H = 172, hi0 = Math.max(...X.nw), lo0 = Math.min(...X.nw), base = Math.max(0, lo0 - (hi0 - lo0 || hi0 * 0.05) * 0.6), mx = Math.max(1, hi0 - base), bw = W / n, lfs = Math.max(8, Math.min(13, bw * 0.19));
   const RK = v => { const a = Math.abs(v), sg = v < 0 ? '-' : ''; return 'R ' + sg + (a >= 1e6 ? (a / 1e6).toFixed(a >= 1e8 ? 0 : 2) + 'm' : a >= 1e3 ? Math.round(a / 1e3) + 'k' : Math.round(a)); };
-  html += `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;max-height:195px" role="img" aria-label="Net worth by month">${X.nw.map((v, i) => { const h = Math.max(4, (v - base) / mx * (H - 42)); return `<rect x="${(i * bw + bw * 0.18).toFixed(1)}" y="${(H - 18 - h).toFixed(1)}" width="${(bw * 0.64).toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="#0a2540" data-tip="${esc(`${ML(ms[i])}\nNet worth ${RC(v)}${X.mov[i] != null ? `\nMovement ${RC(X.mov[i])}` : ''}`)}"/><text x="${(i * bw + bw / 2).toFixed(1)}" y="${(H - 18 - h - 5).toFixed(1)}" font-size="${lfs.toFixed(1)}" font-weight="600" text-anchor="middle" fill="var(--ink)">${RK(v)}</text><text x="${(i * bw + bw / 2).toFixed(1)}" y="${H - 4}" font-size="12" text-anchor="middle" fill="var(--mute)">${ML(ms[i])}</text>`; }).join('')}</svg>`;
+  html += `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;max-height:195px" role="img" aria-label="Net worth by month">${X.nw.map((v, i) => { const h = Math.max(4, (v - base) / mx * (H - 42)); return `<rect x="${(i * bw + bw * 0.18).toFixed(1)}" y="${(H - 18 - h).toFixed(1)}" width="${(bw * 0.64).toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="#0a2540"/><text x="${(i * bw + bw / 2).toFixed(1)}" y="${(H - 18 - h - 5).toFixed(1)}" font-size="${lfs.toFixed(1)}" font-weight="600" text-anchor="middle" fill="var(--ink)">${RK(v)}</text><text x="${(i * bw + bw / 2).toFixed(1)}" y="${H - 4}" font-size="12" text-anchor="middle" fill="var(--mute)">${ML(ms[i])}</text>`; }).join('')}</svg>`;
+  html = html.replace(/<\/svg>$/, hoverCols(X.nw.map((v, i) => ({ x: i * bw + bw / 2, tip: `${ML(ms[i])}\nNet worth ${RC(v)}\nAssets ${RC(X.assets[i])}${X.onlyInv ? '' : `\nLiabilities ${RC(X.liabT[i])}`}${X.mov[i] != null ? `\nMovement ${RC(X.mov[i])}` : ''}` })), 0, W, 0, H, esc) + '</svg>');
   // table
   const pmOf = m => { const k = BS.months.indexOf(m); return k > 0 ? BS.months[k - 1] : null; };
   const lv = (l, m) => m && l.cells[m] ? l.cells[m].v : (m ? 0 : null);
@@ -4105,8 +4114,16 @@ $('#xl').addEventListener('click', async () => {
   catch (e) { if (e && e.code !== 'declined') toast('Could not create the Excel file: ' + (e.message || e.code || e), 5000); }
 });
 {
-  const tip = $('#tip');
+  const tip = $('#tip'); let mk = null;
+  const unmark = () => { if (mk) { mk.remove(); mk = null; } };
+  const mark = el => { // line and dots at the point under the pointer
+    if (mk && mk._for === el) return; unmark(); if (!el.dataset.hm) return;
+    const [x, t, b, ys] = JSON.parse(el.dataset.hm), g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'hmk');
+    g.innerHTML = `<path d="M${x} ${t}V${b}" stroke="#7b8b9c" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>` + ys.map(([y, c]) => `<path d="M${x} ${y}h0.01" stroke="${c}" stroke-width="9" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`).join('');
+    g._for = el; el.parentNode.appendChild(g); mk = g;
+  };
   const show = (el, x, y) => {
+    mark(el);
     const td = el.tagName === 'TD' ? el : null; let head = '';
     if (td) { const tr = td.parentElement, table = td.closest('table'); let ci = 0, q = td; while (q = q.previousElementSibling) ci += q.colSpan || 1;
       head = `${tr.cells[0].textContent} · ${table.rows[0].cells[ci]?.firstChild?.textContent || ''}`; }
@@ -4116,7 +4133,7 @@ $('#xl').addEventListener('click', async () => {
     tip.style.left = Math.max(6, Math.min(innerWidth - w - 6, x + 14)) + 'px';
     tip.style.top = (y + 16 + h > innerHeight ? y - h - 12 : y + 16) + 'px';
   };
-  const hide = () => { tip.style.display = 'none'; };
+  const hide = () => { tip.style.display = 'none'; unmark(); };
   document.addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; const el = e.target.closest && e.target.closest('[data-tip]'); el ? show(el, e.clientX, e.clientY) : hide(); });
   document.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; const el = e.target.closest && e.target.closest('[data-tip]'); el ? show(el, e.clientX, e.clientY) : hide(); });
   addEventListener('scroll', hide, { passive: true }); document.addEventListener('pointerleave', hide);
