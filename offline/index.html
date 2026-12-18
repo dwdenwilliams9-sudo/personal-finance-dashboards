@@ -566,6 +566,7 @@ tr.band td:not(.in-up):not(.out-up),.txt tbody tr:nth-child(even) td{background:
 td.in-up{background:var(--up-in)}td.out-up{background:var(--up-out)}
 th small{display:block;font-weight:400;color:var(--pink);font-size:11px}
 .neg{color:light-dark(#b4232f,#ff8b99)}.muted{color:var(--mute)}
+.txt thead th button{background:none;border:0;color:inherit;font:inherit;font-weight:600;cursor:pointer;padding:0;min-height:0}.txt thead th button:hover{text-decoration:underline}.txt thead tr.hf th{padding:0 6px 8px;vertical-align:top;font-weight:400}.txt tr.hf input,.txt tr.hf select{width:100%;min-height:36px;font:inherit;font-size:13px;border:1px solid #3b5f86;border-radius:6px;background:var(--bg);color:var(--ink);padding:0 8px;box-sizing:border-box}.txt tr.hf .on{border-color:var(--pink);box-shadow:0 0 0 1px var(--pink)}.txt tr.hf div{display:grid;gap:4px}.txt tr.hf label{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;font-size:12px;text-align:left}.txt thead tr:first-child th{border-bottom:0}.txt tr.hf th:nth-child(1){min-width:172px}.txt tr.hf th:nth-child(2),.txt tr.hf th:nth-child(4){min-width:130px}.txt tr.hf th:nth-child(5){min-width:180px}
 .filters{display:grid;grid-template-columns:1.6fr 1.6fr 1fr 1.4fr;gap:8px;margin-bottom:12px}
 .bulk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--band);border:1px solid var(--rule);border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:14px}
 .bulk select{border:1px solid var(--rule);background:var(--bg);color:var(--ink);padding:0 10px;max-width:100%}
@@ -3311,7 +3312,7 @@ const RC = v => (v < 0 ? '−' : '') + 'R ' + R2(Math.abs(v));
 const P = v => v == null ? '' : (v > 0.0005 ? '+' : v < -0.0005 ? '−' : '') + Math.abs(v * 100).toFixed(1) + '%';
 const MN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 let ownerName = '', pdfPw = [], statements = [], invDocs = [], INV = null, RET = null, RISK = null, LIAB = null, liabCat = '', BS = null, bsPer = 'ty', bsOwn = '', invOwner = '', invInst = '', retCat = '', retOwn = '', riskLife = '', riskSec = '', overrides = {}, customCats = [], ncTarget = null, tab = 'sum', showPartial = false, filt = { q: '', m: '', c: '', p: '' }, bulkCat = '', psel = [], db = null, uid = null, downloads = null;
-let TX = [], STATUS = {}, VIS = [], SUM = null, gFrom = '', gTo = '';
+let TX = [], TXALL = [], STATUS = {}, VIS = [], SUM = null, gFrom = '', gTo = '';
 
 // ---------- storage ----------
 const LS = 'fnb-analyser-v1';
@@ -3760,7 +3761,7 @@ function refresh() {
   const live = liveStatements(statements), all = allTx(live, RULES, overrides);
   STATUS = monthStatus(live, [...new Set(all.map(t => t.m))]);
   VIS = [...new Set(all.map(t => t.m))].sort().filter(m => showPartial || STATUS[m].full);
-  TX = all.filter(t => VIS.includes(t.m));
+  TXALL = all; TX = all.filter(t => VIS.includes(t.m));
   SUM = summarize(TX);
   INV = invDocs.some(d => !/^ret-|^sentinel$|^risk-|^liab-|^bs-/.test(d.kind)) ? buildInvestments(invDocs, new Date().toISOString().slice(0, 10)) : null;
   RET = buildRetirement(invDocs, new Date().toISOString().slice(0, 10));
@@ -3936,19 +3937,35 @@ function payees() {
   for (const t of TX) { const l = plabel(t); g[l] = (g[l] || 0) + 1; }
   return Object.entries(g).map(([label, n]) => ({ label, n })).sort((a, b) => a.label.localeCompare(b.label));
 }
-function txFiltered() {
-  const q = filt.q.toLowerCase();
-  return TX.filter(t => (!filt.m || t.m === filt.m) && (!filt.c || t.cat === filt.c) && (!filt.p || plabel(t) === filt.p) && (!q || t.desc.toLowerCase().includes(q) || t.acct.toLowerCase().includes(q))).slice().reverse();
+// Amount filter: 2276 · 103.50 · >5000 · <100 · 500-1000 (cents and the sign do not matter)
+function amtTest(s) {
+  s = String(s || '').replace(/[R\s\u00a0\u2212]/gi, '').replace(/,(?=\d{1,2}(?!\d))/g, '.').replace(/,/g, ''); let m;
+  if (!s) return null;
+  if ((m = s.match(/^(>=?|<=?)(\d+(?:\.\d*)?)$/))) { const v = +m[2]; return a => m[1] === '>' ? a > v : m[1] === '>=' ? a >= v : m[1] === '<' ? a < v : a <= v; }
+  if ((m = s.match(/^(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)$/))) return a => a >= +m[1] && a <= +m[2];
+  if ((m = s.match(/^-?(\d+)(\.\d*)?/))) return m[2] ? a => a.toFixed(2).startsWith(+m[1] + m[2]) : a => Math.floor(a + 0.001) === +m[1];
+  return null;
+}
+const FILT0 = () => ({ q: '', m: '', c: '', p: '', s: filt.s || '' }); // clearing the filters keeps the sort order
+function txFiltered(list = TX) {
+  const q = filt.q.toLowerCase(), words = (filt.d || '').toLowerCase().split(/\s+/).filter(Boolean), am = amtTest(filt.a);
+  const rows = list.filter(t => (!filt.from || t.d >= filt.from) && (!filt.to || t.d <= filt.to) && (!filt.ac || t.acct === filt.ac) && (!filt.io || (filt.io === 'in') === (t.amt > 0)) && (!am || am(Math.abs(t.amt))) && words.every(w => t.desc.toLowerCase().includes(w)) && (!filt.m || t.m === filt.m) && (!filt.c || t.cat === filt.c) && (!filt.p || plabel(t) === filt.p) && (!q || t.desc.toLowerCase().includes(q) || t.acct.toLowerCase().includes(q))).slice().reverse();
+  const [k, dir] = (filt.s || '').split(':'); if (!k) return rows; // newest first unless a heading was clicked
+  const g = { d: t => t.d, acct: t => t.acct, desc: t => t.desc.toLowerCase(), amt: t => t.amt, cat: t => t.cat.toLowerCase() }[k], s = dir === 'a' ? 1 : -1;
+  return rows.sort((a, b) => { const x = g(a), y = g(b); return (x < y ? -1 : x > y ? 1 : 0) * s; });
 }
 function txView() {
   const rows = txFiltered(), tot = rows.reduce((a, t) => a + t.amt, 0), P = payees();
   const opts = (list, sel, lab) => `<option value="">${lab}</option>` + list.map(v => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(v.length === 7 ? mlab(v) : v)}</option>`).join('');
   const popts = `<option value="">All payees / descriptions (${P.length})</option>` + P.map(x => `<option value="${esc(x.label)}"${x.label === filt.p ? ' selected' : ''}>${esc(x.label)} · ${x.n}</option>`).join('');
-  const keys = [...new Set(rows.map(t => t.key))], anyOv = keys.some(k => overrides[k]), narrowed = filt.q || filt.p || filt.c || filt.m;
+  const keys = [...new Set(rows.map(t => t.key))], anyOv = keys.some(k => overrides[k]), narrowed = filt.q || filt.p || filt.c || filt.m || filt.d || filt.from || filt.to || filt.ac || filt.io || amtTest(filt.a);
+  const hid = narrowed && !showPartial ? txFiltered(TXALL).length - rows.length : 0, on = v => v ? ' class="on"' : '';
+  const hd = (k, l) => { const [c, d] = (filt.s || 'd:z').split(':'), act = c === k; return `<th${k === 'desc' ? ' style="text-align:left"' : ''} aria-sort="${act ? d === 'a' ? 'ascending' : 'descending' : 'none'}"><button data-sort="${k}" title="Click to sort">${l}${act ? d === 'a' ? ' ▲' : ' ▼' : ''}</button></th>`; };
+  const accts = [...new Set(TXALL.map(t => t.acct))].sort();
   const bulk = rows.length && narrowed ? `<div class="bulk"><span>Move ${keys.length === 1 ? 'this payee' : `these ${keys.length} payees`} (${rows.length} transaction${rows.length > 1 ? 's' : ''} shown) to</span><select id="bc" aria-label="New category">${catOptions(bulkCat, 'choose a category…')}</select><button class="btn" id="bapply">Apply</button>${anyOv ? '<button class="lnk" id="breset">Undo my changes for these</button>' : ''}</div>` : '';
   return `<div class="filters"><input id="fq" type="search" placeholder="Search descriptions, e.g. Bex or Reinhardt" value="${esc(filt.q)}"><select id="fp" aria-label="Payee">${popts}</select><select id="fm" aria-label="Month">${opts(SUM.months.slice().reverse(), filt.m, 'All months')}</select><select id="fc" aria-label="Category">${opts(catNames(), filt.c, 'All categories')}</select></div>${bulk}
-  <p class="note" style="margin:0 0 8px">${rows.length} transactions · net ${esc(RC(tot))}${narrowed ? ' · <button class="lnk" id="fclear" style="background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit;padding:0;min-height:0">clear filters</button>' : ''}. A new category applies to every transaction from that payee, in all months and in future statements.</p>
-  <div class="scroll"><table class="txt"><thead><tr><th>Date</th><th>Account</th><th style="text-align:left">Description</th><th>Amount</th><th>Category</th></tr></thead><tbody>${rows.slice(0, 600).map(t => `<tr><td>${esc(t.d)}</td><td>${esc(t.acct.replace(' account', ''))}</td><td>${esc(t.desc)}</td><td class="${t.amt < 0 ? 'neg' : 'ok'}">${esc(RC(t.amt))}</td><td><select data-k="${esc(t.key)}" aria-label="Category">${catOptions(t.cat)}</select>${overrides[t.key] ? '<span class="ov">changed by you</span>' : ''}</td></tr>`).join('')}</tbody></table></div>${rows.length > 600 ? '<p class="note">Showing the latest 600 — narrow the filters to see more.</p>' : ''}`;
+  <p class="note" style="margin:0 0 8px">${rows.length} transactions · net ${esc(RC(tot))}${narrowed ? ' · <button class="lnk" id="fclear" style="background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit;padding:0;min-height:0">clear filters</button>' : ''}${hid > 0 ? ` · <button class="lnk" id="fshow" style="background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit;padding:0;min-height:0">${hid} more in incomplete months: show</button>` : ''}. A new category applies to every transaction from that payee, in all months and in future statements.</p>
+  <div class="scroll"><table class="txt"><thead><tr>${hd('d', 'Date')}${hd('acct', 'Account')}${hd('desc', 'Description')}${hd('amt', 'Amount')}${hd('cat', 'Category')}</tr><tr class="hf"><th><div><label>From<input type="date" id="hfrom" data-hf="from" aria-label="From date" title="From this date" value="${esc(filt.from || '')}"${on(filt.from)}></label><label>To<input type="date" id="hto" data-hf="to" aria-label="To date" title="Up to this date" value="${esc(filt.to || '')}"${on(filt.to)}></label></div></th><th><select id="hac" data-hf="ac" aria-label="Filter by account"${on(filt.ac)}><option value="">All</option>${accts.map(a => `<option value="${esc(a)}"${a === filt.ac ? ' selected' : ''}>${esc(a.replace(' account', ''))}</option>`).join('')}</select></th><th><input type="search" id="hd" data-hf="d" aria-label="Filter by description" placeholder="Any words, in any order" autocomplete="off" value="${esc(filt.d || '')}"${on(filt.d)}></th><th><div><input type="search" id="ha" data-hf="a" aria-label="Filter by amount" title="For example 2276, 103.50, &gt;5000, &lt;100 or 500-1000" placeholder="2276 or &gt;5000" autocomplete="off" value="${esc(filt.a || '')}"${on(filt.a)}><select id="hio" data-hf="io" aria-label="Money in or out"${on(filt.io)}><option value="">In and out</option><option value="in"${filt.io === 'in' ? ' selected' : ''}>Money in</option><option value="out"${filt.io === 'out' ? ' selected' : ''}>Money out</option></select></div></th><th><select id="hc" data-hf="c" aria-label="Filter by category"${on(filt.c)}>${opts(catNames(), filt.c, 'All')}</select></th></tr></thead><tbody>${rows.length ? '' : '<tr><td colspan="5" class="muted" style="text-align:left">No transactions match these filters.</td></tr>'}${rows.slice(0, 600).map(t => `<tr><td>${esc(t.d)}</td><td>${esc(t.acct.replace(' account', ''))}</td><td>${esc(t.desc)}</td><td class="${t.amt < 0 ? 'neg' : 'ok'}">${esc(RC(t.amt))}</td><td><select data-k="${esc(t.key)}" aria-label="Category">${catOptions(t.cat)}</select>${overrides[t.key] ? '<span class="ov">changed by you</span>' : ''}</td></tr>`).join('')}</tbody></table></div>${rows.length > 600 ? '<p class="note">Showing the first 600 — narrow the filters to see more.</p>' : ''}`;
 }
 function catsPanel() {
   const used = name => new Set(Object.entries(overrides).filter(([, v]) => v === name).map(([k]) => k)).size;
@@ -4186,7 +4203,9 @@ $('#view').addEventListener('click', e => {
   if (dc) { if (!dc.dataset.armed) { dc.dataset.armed = 1; dc.textContent = 'Tap again to delete'; return; }
     const nm = dc.dataset.delcat; customCats = customCats.filter(c => c.name !== nm); delete catKind[nm]; for (const k in overrides) if (overrides[k] === nm) delete overrides[k];
     if (bulkCat === nm) bulkCat = ''; if (filt.c === nm) filt.c = ''; applyCustom(); saveOverrides(); refresh(); toast(`Deleted "${nm}".`, 3000); return; }
-  if (e.target.id === 'fclear') { filt = { q: '', m: '', c: '', p: '' }; renderView(); return; }
+  if (e.target.id === 'fclear') { filt = FILT0(); renderView(); return; }
+  if (e.target.id === 'fshow') { $('#partial').checked = true; showPartial = true; refresh(); return; }
+  const so = e.target.closest('[data-sort]'); if (so) { const k = so.dataset.sort, [c, d] = (filt.s || 'd:z').split(':'); filt.s = k + ':' + (c === k ? (d === 'a' ? 'z' : 'a') : k === 'd' || k === 'amt' ? 'z' : 'a'); txAgain(null); return; }
   if (e.target.id === 'bapply' || e.target.id === 'breset') {
     const keys = [...new Set(txFiltered().map(t => t.key))];
     if (e.target.id === 'bapply') { if (!bulkCat) { toast('Choose a category first.', 2500); return; } keys.forEach(k => overrides[k] = bulkCat); toast(`${keys.length} payee${keys.length > 1 ? 's' : ''} moved to ${bulkCat}.`, 3500); }
@@ -4201,13 +4220,16 @@ $('#view').addEventListener('click', e => {
   const del = e.target.closest('button[data-del]');
   if (del) { if (del.dataset.armed) { statements = statements.filter(s => s.id !== del.dataset.del); removeStatement(del.dataset.del); refresh(); } else { del.dataset.armed = 1; del.textContent = 'Tap again to remove'; } }
 });
-$('#view').addEventListener('input', e => { if (e.target.id === 'fq') { filt.q = e.target.value; const pos = e.target.selectionStart; renderView(); const i = $('#fq'); i.focus(); i.setSelectionRange(pos, pos); } });
+// redraw the transactions and leave the page, the table and the typing position where they were
+function txAgain(id, pos) { const y = scrollY, w = $('#view .txt'), x = w ? w.parentNode.scrollLeft : 0; renderView(); const n = $('#view .txt'); if (n) n.parentNode.scrollLeft = x; const i = id && document.getElementById(id); if (i) { i.focus({ preventScroll: true }); if (pos != null) try { i.setSelectionRange(pos, pos); } catch (e) { } } scrollTo(0, y); }
+$('#view').addEventListener('input', e => { const hf = e.target.dataset && e.target.dataset.hf; if (hf === 'd' || hf === 'a') { filt[hf] = e.target.value; txAgain(e.target.id, e.target.selectionStart); return; } if (e.target.id === 'fq') { filt.q = e.target.value; const pos = e.target.selectionStart; renderView(); const i = $('#fq'); i.focus(); i.setSelectionRange(pos, pos); } });
 $('#view').addEventListener('change', e => {
   if (e.target.dataset && e.target.dataset.bsv) { const t = e.target, sel = bsLayout(BS, { per: bsPer, owner: bsOwn, months: bsMonths }).months; const cur = new Set(bsVMonths ? bsVMonths.filter(m => sel.includes(m)) : sel); t.checked ? cur.add(t.dataset.bsv) : cur.delete(t.dataset.bsv); bsVMonths = sel.every(m => cur.has(m)) ? null : sel.filter(m => cur.has(m)); cfOpen = 'bvm'; bsSave(); const y = scrollY; renderView(); scrollTo(0, y); return; }
   if (e.target.dataset && (e.target.dataset.bsm || e.target.dataset.bsc)) { const t = e.target; cfOpen = t.closest('details').dataset.dd; if (t.dataset.bsc) bsCols[t.dataset.bsc] = t.checked; else { const cur = new Set(bsLayout(BS, { per: bsPer, owner: bsOwn, months: bsMonths }).months); t.checked ? cur.add(t.dataset.bsm) : cur.delete(t.dataset.bsm); bsPer = 'custom'; bsMonths = BS.months.filter(m => cur.has(m)); } bsSave(); const y = scrollY; renderView(); scrollTo(0, y); return; }
   if (e.target.dataset && e.target.dataset.cfv) { const t = e.target, sel = cfState.months ? SUM.months.filter(m => cfState.months.includes(m)) : SUM.months.slice(); const cur = new Set(cfState.vmonths ? cfState.vmonths.filter(m => sel.includes(m)) : sel); t.checked ? cur.add(t.dataset.cfv) : cur.delete(t.dataset.cfv); cfState.vmonths = sel.every(m => cur.has(m)) ? null : sel.filter(m => cur.has(m)); cfOpen = 'vm'; cfSave(); const y = scrollY; renderView(); scrollTo(0, y); return; }
   if (e.target.dataset && (e.target.dataset.cfm || e.target.dataset.cfc)) { const t = e.target; cfOpen = t.closest('details').dataset.dd; if (t.dataset.cfc) cfState.show[t.dataset.cfc] = t.checked; else { const cur = new Set(cfState.months || SUM.months); t.checked ? cur.add(t.dataset.cfm) : cur.delete(t.dataset.cfm); cfState.months = SUM.months.every(m => cur.has(m)) ? null : SUM.months.filter(m => cur.has(m)); } cfSave(); const y = scrollY; renderView(); scrollTo(0, y); return; }
   if (e.target.id === 'gf' || e.target.id === 'gt') { if (e.target.id === 'gf') gFrom = e.target.value; else gTo = e.target.value; renderView(); }
+  else if (e.target.dataset.hf) { const k = e.target.dataset.hf, v = e.target.value; if (k === 'd' || k === 'a' || ((k === 'from' || k === 'to') && v && v < '2000')) return; filt[k] = v; txAgain(e.target.id); }
   else if (e.target.id === 'fm') { filt.m = e.target.value; renderView(); }
   else if (e.target.id === 'fc') { filt.c = e.target.value; renderView(); }
   else if (e.target.id === 'fp') { filt.p = e.target.value; renderView(); }
@@ -4342,7 +4364,7 @@ b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 b.setAttribute('aria-label','Log out');if(tr)tr.appendChild(b);else p.insertBefore(b,h.nextSibling);b.addEventListener('click',function(){try{if(pinRec){pinLockNow();}else{pinShow('set');document.getElementById('lockMsg').textContent='Set a PIN first, so Log out can lock the app.';}}catch(e){}});
 })();
 </script>
-<script>window.__pfVer='18 Dec 2026 12:10';(function(){const b=document.getElementById('updapp');if(!b)return;b.title='App version '+window.__pfVer+'. Click to load the latest version of the app.';
+<script>window.__pfVer='18 Dec 2026 12:30';(function(){const b=document.getElementById('updapp');if(!b)return;b.title='App version '+window.__pfVer+'. Click to load the latest version of the app.';
 const done=()=>{b.disabled=false;b.textContent='Update app';try{toast('Could not reload the app here. Close the app and open it again to load the latest version.',6000);}catch(e){}};
 b.addEventListener('click',async()=>{b.disabled=true;b.textContent='Updating…';
 try{if('caches' in window){const ks=await caches.keys();await Promise.all(ks.filter(k=>k.startsWith('pf-')).map(k=>caches.delete(k)));}if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})));}}catch(e){}
