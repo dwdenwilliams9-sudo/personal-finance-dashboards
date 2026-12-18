@@ -678,7 +678,7 @@ details.esec .pm::before{content:'+';display:inline-grid;place-items:center;widt
 <p class="hlead">One place to see your whole personal financial position by merely uploading your statements: you can see where your money goes each month, all your assets and liabilities, and your net worth. All at a glance, at the click of a button.</p>
 <h3>What it does</h3>
 <ul>
-<li><b>Cash flow:</b> reads your bank current account and credit card statements and shows income against expenses by category, month by month. Transfers between your own accounts are left out.</li>
+<li><b>Cash flow:</b> reads your bank current account and credit card statements, and the FNB transaction history (CSV) for the days since the last statement, and shows income against expenses by category, month by month. Transfers between your own accounts are left out.</li>
 <li><b>Investments, retirement, cover and loans:</b> brings the balances, values, premiums and debts from your provider statements together in one view.</li>
 <li><b>Net worth:</b> what you own less what you owe (your net worth), by month.</li>
 <li><b>Exceptions:</b> things to look out for: regular payments or income missing this month, amounts above or below usual, new large payments, possible double payments, investments maturing in the next 3 months, cash earning little interest, your top 10 suppliers and statements still to load. Click <b>Transactions</b> on a line to see the payments behind it.</li>
@@ -976,6 +976,7 @@ function setOwnerName(name) {
 function categorize(t, rules, overrides, acctType) {
   const k = merchantKey(t.desc) + '|' + (t.amt > 0 ? '+' : '-');
   if (overrides && overrides[k]) return RENAMED[overrides[k]] || overrides[k];
+  if (t.csv) { const o = csvOverride(k, overrides); if (o) return RENAMED[o] || o; }
   if (OWNER_RE && OWNER_RE.test(t.desc)) return 'Transfers between own accounts';
   for (const [cat, re, dir, at] of rules) {
     if (dir && (dir === '+') !== (t.amt > 0)) continue;
@@ -995,6 +996,27 @@ function allTx(statements, rules, overrides) {
   return out.sort((a, b) => a.d < b.d ? -1 : 1);
 }
 
+// Recent transactions from a bank CSV count only from where the last real statement of that account stops
+const stClose = s => { if (s.closing != null) return s.closing; const c = String(s.check && s.check.detail || '').match(/closing (-?[\d.]+)/); return c ? parseFloat(c[1]) : null; };
+const lastOfficial = (list, r) => list.filter(s => !s.recent && s.account === r.account && s.date).sort((a, b) => a.date.localeCompare(b.date)).pop() || null;
+function liveStatements(list) {
+  if (!list.some(s => s.recent)) return list;
+  return list.map(s => {
+    if (!s.recent) return s;
+    const last = lastOfficial(list, s); if (!last) return s; if (last.date >= s.date) return null;
+    const c = stClose(last), k = c == null ? -1 : s.tx.findIndex(t => t.b != null && !t.pend && Math.abs(t.b - c) < 0.005 && Math.abs(new Date(t.d) - new Date(last.date)) <= 5 * 864e5);
+    let tx;
+    if (k >= 0) tx = s.tx.slice(0, k); // the running balance meets the statement's closing balance here
+    else { // no running balance (credit card): by date, and around the statement date by amount
+      const near = new Date(new Date(last.date) - 5 * 864e5).toISOString().slice(0, 10), pool = last.tx.slice();
+      tx = s.tx.filter(t => { if (t.d > last.date) return true; if (t.d < near) return false; const i = pool.findIndex(x => Math.abs(x.amt - t.amt) < 0.005 && Math.abs(new Date(x.d) - new Date(t.d)) <= 2 * 864e5); if (i < 0) return true; pool.splice(i, 1); return false; });
+    }
+    return tx.length ? { ...s, tx, from: new Date(+new Date(last.date) + 864e5).toISOString().slice(0, 10) } : null;
+  }).filter(Boolean);
+}
+// CSV descriptions leave out the "Magband Debiet", "POS Aankope"… in front: your own category choices still apply
+const CHAN = /^(?:magband debiet|pos aankope|petrol aankope|int betaling na|smart ap betaling na|gereeld bet na|smart ap rtc pmt)\s+/;
+function csvOverride(key, overrides) { for (const [k, v] of Object.entries(overrides || {})) { if (!CHAN.test(k) || k.slice(-1) !== key.slice(-1)) continue; const s = k.slice(0, -2).replace(CHAN, '').trim(); if (s.length > 2 && (key.slice(0, -2) === s || key.startsWith(s + ' ') || (s.length > 7 && key.startsWith(s)))) return v; } return null; }
 // coverage: which months each account fully covers
 function coverage(statements) {
   const byAcct = {};
@@ -2956,7 +2978,7 @@ function buildLiabilities(docs, statements, todayISO) {
   for (const s of Object.values(cards)) {
     const m = String(s.check && s.check.detail || '').match(/closing (-?[\d.]+)/); if (!m) continue;
     const closing = parseFloat(m[1]); // positive = in credit
-    rows.push({ id: 'CC-' + s.id, lender: s.bank || 'FNB', category: 'Credit cards', product: (s.bank && s.bank !== 'FNB') ? 'Credit card' : 'Premier credit card', acct: s.account.replace(/^Credit card /, ''), balance: Math.max(0, -closing), credit: closing > 0 ? closing : 0, rate: null, instalment: null, loan: null, available: null, asAt: s.date, src: (s.bank || 'FNB') + ' credit card statement no. ' + s.no, ageDays: Math.round((new Date(today) - new Date(s.date)) / 864e5) });
+    rows.push({ id: 'CC-' + s.id, lender: s.bank || 'FNB', category: 'Credit cards', product: (s.bank && s.bank !== 'FNB') ? 'Credit card' : 'Premier credit card', acct: s.account.replace(/^Credit card /, ''), balance: Math.max(0, -closing), credit: closing > 0 ? closing : 0, rate: null, instalment: null, loan: null, available: null, asAt: s.date, src: (s.bank || 'FNB') + (s.recent ? ' credit card recent transactions (CSV)' : ' credit card statement no. ' + s.no), ageDays: Math.round((new Date(today) - new Date(s.date)) / 864e5) });
   }
   if (!rows.length) return null;
   rows.forEach(r => { r.owner = ownerFor(r.owner); });
@@ -3483,6 +3505,11 @@ function ocrWorker() {
   const cdn = 'https://cdn.jsdelivr.net/npm/', own = GAS ? '' : new URL('ocr/', document.baseURI).href;
   ocrW = (async () => {
     if (!window.Tesseract) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = cdn + 'tesseract.js@' + OCR_VER + '/dist/tesseract.min.js'; if (own) s.src = own + 'tesseract.min.js'; s.onload = ok; s.onerror = () => no(new Error('the screenshot reader could not be loaded. Check the internet connection and try again.')); document.head.append(s); });
+    if (own && !STANDALONE) { // Claude copy: the language data comes as a script
+      if (!window.__ocrEng) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = own + 'eng.js'; s.onload = ok; s.onerror = () => no(new Error('the screenshot reader could not be loaded.')); document.head.append(s); });
+      await new Promise((ok, no) => { const r = indexedDB.open('keyval-store'); r.onupgradeneeded = () => r.result.createObjectStore('keyval'); r.onerror = () => no(r.error); r.onsuccess = () => { const t = r.result.transaction('keyval', 'readwrite'); t.objectStore('keyval').put(Uint8Array.from(atob(window.__ocrEng), c => c.charCodeAt(0)), './eng.traineddata'); t.oncomplete = () => { r.result.close(); window.__ocrEng = ''; ok(); }; t.onerror = () => no(t.error); }; }); // the reader takes its language data from this store
+      return Tesseract.createWorker('eng', 1, { workerPath: own + 'worker.min.js', corePath: own + 'tesseract-core-simd-lstm.wasm.js', gzip: false });
+    }
     return Tesseract.createWorker('eng', 1, own ? { workerPath: own + 'worker.min.js', corePath: own + 'tesseract-core-simd-lstm.wasm.js', langPath: own.replace(/\/$/, ''), gzip: false, workerBlobURL: false }
       : { workerPath: cdn + 'tesseract.js@' + OCR_VER + '/dist/worker.min.js', corePath: cdn + 'tesseract.js-core@' + OCR_VER + '/tesseract-core-simd-lstm.wasm.js', langPath: cdn + '@tesseract.js-data/eng@1.0.0/4.0.0_best_int' });
   })();
@@ -3543,6 +3570,44 @@ function checkShot(r, f) {
       done({ kind: r.kind, key: pps ? (same ? same.key : 'RPPS-APP') : 'ROM-OMAPP', date, items: r.items.map((x, i) => ({ ...x, value: v[i], asAt: date, src })) }); };
   });
 }
+// ---------- FNB "Account transaction history" (CSV): the transactions since the last statement ----------
+// Kept as one "recent transactions" entry per account. As soon as the bank's own statement is loaded it takes over, so nothing is counted twice.
+const isFnbCsv = t => /^\W*ACCOUNT TRANSACTION HISTORY/i.test(t);
+const FNB_CSV_WORDS = [[/^#.*/i, 'Bank fee'], [/^INTERNET TRF FROM\s+/i, 'Int Oorplasing Van '], [/^SCHEDULED PYMT FROM\s+/i, 'Gereelde Bet Van '], [/^ELECTRICITY\s+/i, 'Elekt Vooruitbetaal Electricity '], [/^PPS\s+(?=\d)/i, 'Magband Debiet Pps '], [/^INT ON DEBIT BALANCE/i, 'Rente Op Dt Bal'], [/^DR INTEREST REBATE/i, 'Dr Rente Terugbtl']];
+const titleWord = w => /\d/.test(w) || /^(FNB|OB|PMT|ZA|UIF|SARS|KFC|PNP|IK|AE)$/i.test(w) ? w.toUpperCase() : w.replace(/[A-Za-z]+/g, x => x[0].toUpperCase() + x.slice(1).toLowerCase());
+function parseFnbCsv(text, fileName, list) {
+  const L = String(text).replace(/^\uFEFF/, '').split(/\r?\n/), field = k => ((L.find(l => new RegExp('^"?' + k + '"?:', 'i').test(l)) || '').split(',').slice(1).map(x => x.replace(/"/g, '').trim()));
+  const ac = field('Account'), bl = field('Balance'), hdr = L.findIndex(l => /^\W*Date\W/i.test(l) && /Amount/i.test(l) && /Description/i.test(l));
+  if (!ac[0] || hdr < 0) throw new Error('this is not an FNB transaction history file.');
+  const type = /\*/.test(ac[0]) || /card/i.test(ac[1] || '') ? 'card' : 'current', l4 = ac[0].slice(-4), pre = type === 'card' ? 'Credit card ••' : 'Current account ••';
+  // the card's CSV shows another last-four than its statements: with one FNB card loaded, it is that card
+  const same = [...new Set(list.filter(s => s.bank === 'FNB' && s.type === type && !s.recent).map(s => s.account))];
+  const account = same.includes(pre + l4) || type !== 'card' || same.length !== 1 ? pre + l4 : same[0];
+  const tx = [];
+  for (const l of L.slice(hdr + 1)) {
+    const p = l.split(','); if (p.length < 4) continue; const d = p[0].replace(/"/g, '').trim().match(/^(\d{4})\/(\d{2})\/(\d{2})$/), amt = parseFloat(p[1].replace(/"/g, '')), b = parseFloat(p[2].replace(/"/g, '')); if (!d || isNaN(amt)) continue;
+    let desc = p.slice(3).join(',').replace(/"/g, '').replace(/\s+/g, ' ').trim(); if (desc === desc.toUpperCase()) desc = desc.split(' ').map(titleWord).join(' '); for (const [re, to] of FNB_CSV_WORDS) if (re.test(desc)) { desc = desc.replace(re, to); break; }
+    tx.push({ d: `${d[1]}-${d[2]}-${d[3]}`, desc, amt, acct: account, csv: 1, ...(type === 'current' ? { b } : {}) });
+  }
+  if (!tx.length) throw new Error('no transactions in this file.');
+  // current account: newest first with a running balance; items at the top with balance 0.00 are still pending
+  let chain = true;
+  if (type === 'current') {
+    const bal = parseFloat(bl[0]); for (const t of tx) { if (t.b === 0 && Math.abs(bal) > 0.005) t.pend = 1; else break; }
+    const r = tx.filter(t => !t.pend); chain = r.every((t, i) => i === r.length - 1 || Math.abs(r2(r[i + 1].b + t.amt) - t.b) < 0.02) && (!r.length || Math.abs(r[0].b - bal) < 0.02);
+  }
+  const sal = list.filter(s => s.account === account && !s.recent).flatMap(s => s.tx).filter(t => t.amt > 0 && /salary/i.test(t.desc)).slice(-4);
+  tx.forEach(t => { if (/^FNB OB PMT\b/i.test(t.desc) && sal.some(x => Math.abs(x.amt - t.amt) < 0.05 * x.amt)) t.desc = 'FNB OB Betaling Salary'; });
+  const pend = r2(tx.filter(t => t.pend).reduce((a, t) => a + t.amt, 0)), closing = r2(parseFloat(bl[0]) + pend), id = account.replace(/\W/g, '') + '-recent';
+  const ds = tx.map(t => t.d).sort(), from = ds[0], date = ds[ds.length - 1];
+  const old = list.find(s => s.id === id); if (old) tx.push(...old.tx.filter(t => t.d < from && !t.pend)); // an earlier CSV may reach further back
+  const st = { id, recent: true, file: fileName, bank: 'FNB', type, account, no: 'recent', from: tx.map(t => t.d).sort()[0], date, closing, tx, check: {} };
+  const live = liveStatements([...list.filter(s => s.id !== id), st]).find(s => s.id === id), last = lastOfficial(list, st), n = live ? live.tx.length : 0;
+  const op = last ? stClose(last) : null, sum = live ? r2(live.tx.reduce((a, t) => a + t.amt, 0)) : 0, diff = op != null && live ? r2(closing - op - sum) : 0;
+  st.check = { credits: r2(tx.filter(t => t.amt > 0).reduce((a, t) => a + t.amt, 0)), debits: r2(-tx.filter(t => t.amt < 0).reduce((a, t) => a + t.amt, 0)), ok: chain && Math.abs(diff) < 0.02, diff,
+    detail: `closing ${closing.toFixed(2)} per the bank's list of ${date}${pend ? ` (incl. pending ${pend.toFixed(2)})` : ''}; ${n} transactions after statement ${last ? last.no : '–'}` + (Math.abs(diff) >= 0.02 ? `. The list is ${Math.abs(diff).toFixed(2)} ${diff > 0 ? 'short of money in' : 'short of money out'} compared with the bank's balance; the next statement settles it` : '') };
+  return { st, n, replaced: !!old };
+}
 async function addFiles(files, folder) {
   const all = [...files]; files = all.filter(f => (/\.(pdf|xlsx|xlsm|csv)$/i.test(f.name) || (isShot(f) && !(folder && invDocs.some(d => d.file === f.name)))) && !/^~\$|^\./.test(f.name));
   const skipped = all.length - files.length;
@@ -3566,7 +3631,10 @@ async function addFiles(files, folder) {
         msgs.push(d.kind === 'summary' ? `Cash Investments Summary: ${d.items.length} accounts${rep ? ' (replaced)' : ''}` : `${d.title || 'Contribution workbook'}: balance ${R0(d.latest.balance)}${rep ? ' (replaced)' : ''}`);
         continue;
       }
-      if (/\.csv$/i.test(f.name)) { const txt = await f.text(); if (/^\W*insurer\b/i.test(txt)) { const d = parseRiskCsv(txt, f.name); const rep = await addInv(d, f); gotRisk = true; msgs.push(`Cover list: ${d.items.length} polic${d.items.length === 1 ? 'y' : 'ies'}${rep ? ' (replaced)' : ''}`); continue; } const d = parseRetirementCsv(txt, f.name); const rep = await addInv(d, f); gotRet = true; msgs.push(`Sentinel activity summary: balance ${R0(d.items[0].value)}${rep ? ' (replaced)' : ''}`); continue; }
+      if (/\.csv$/i.test(f.name)) { const txt = await f.text(); if (isFnbCsv(txt)) {
+        const { st, n, replaced } = parseFnbCsv(txt, f.name, statements); st.savedTs = new Date().toISOString(); st.added = st.savedTs.slice(0, 10);
+        const i = statements.findIndex(x => x.id === st.id); if (i >= 0) statements[i] = st; else statements.push(st); await saveStatement(st); gotBank = true;
+        msgs.push(`${st.account} to ${st.date}: ${n} transactions since the last statement, balance ${RC(st.closing)} ${st.check.ok ? '✓ balances' : `⚠ the list differs ${RC(Math.abs(st.check.diff))} from the bank balance`}${replaced ? ' (replaced)' : ''}`); continue; } if (/^\W*insurer\b/i.test(txt)) { const d = parseRiskCsv(txt, f.name); const rep = await addInv(d, f); gotRisk = true; msgs.push(`Cover list: ${d.items.length} polic${d.items.length === 1 ? 'y' : 'ies'}${rep ? ' (replaced)' : ''}`); continue; } const d = parseRetirementCsv(txt, f.name); const rep = await addInv(d, f); gotRet = true; msgs.push(`Sentinel activity summary: balance ${R0(d.items[0].value)}${rep ? ' (replaced)' : ''}`); continue; }
       const lines = await pdfLines(f);
       let s = null; try { s = parseStatement(lines, f.name); } catch (e) { s = null; }
       if (s) {
@@ -3689,16 +3757,16 @@ let tt; function toast(t, ms) { const el = $('#toast'); el.style.whiteSpace = 'p
 
 // ---------- compute ----------
 function refresh() {
-  const all = allTx(statements, RULES, overrides);
-  STATUS = monthStatus(statements, [...new Set(all.map(t => t.m))]);
+  const live = liveStatements(statements), all = allTx(live, RULES, overrides);
+  STATUS = monthStatus(live, [...new Set(all.map(t => t.m))]);
   VIS = [...new Set(all.map(t => t.m))].sort().filter(m => showPartial || STATUS[m].full);
   TX = all.filter(t => VIS.includes(t.m));
   SUM = summarize(TX);
   INV = invDocs.some(d => !/^ret-|^sentinel$|^risk-|^liab-|^bs-/.test(d.kind)) ? buildInvestments(invDocs, new Date().toISOString().slice(0, 10)) : null;
   RET = buildRetirement(invDocs, new Date().toISOString().slice(0, 10));
   RISK = buildRisk(invDocs, new Date().toISOString().slice(0, 10));
-  LIAB = buildLiabilities(invDocs, statements, new Date().toISOString().slice(0, 10));
-  BS = buildBalanceSheet(invDocs, statements, new Date().toISOString().slice(0, 10));
+  LIAB = buildLiabilities(invDocs, live, new Date().toISOString().slice(0, 10));
+  BS = buildBalanceSheet(invDocs, live, new Date().toISOString().slice(0, 10));
   if (FNB_HEAD.includes(tab)) renderTop(); renderView();
 }
 const mlab = m => monthLabel(m);
@@ -3899,7 +3967,7 @@ function pwPanel() {
 function stView() {
   if (!statements.length) return '<p class="muted">No bank statements loaded yet.</p>' + invFiles() + pwPanel() + catsPanel();
   const s = statements.slice().sort((a, b) => a.account < b.account ? -1 : a.account > b.account ? 1 : b.date < a.date ? -1 : 1);
-  return `<div class="cards">${s.map(x => `<div class="card"><b>${esc(x.account)} · no. ${esc(x.no)}</b>${esc(x.from ? x.from + ' to ' : 'to ')}${esc(x.date)} · ${x.tx.length} transactions<br><span class="${x.check.ok ? 'ok' : 'bad'}">${x.check.ok ? '✓ Balances to bank totals' : '⚠ Does not balance'}</span><br><span class="muted" style="font-size:12px">${esc(x.check.detail || '')}</span><br><button data-del="${esc(x.id)}">Remove</button></div>`).join('')}</div>` + invFiles() + pwPanel() + catsPanel();
+  return `<div class="cards">${s.map(x => `<div class="card"><b>${esc(x.account)} · ${x.recent ? 'recent transactions (CSV)' : 'no. ' + esc(x.no)}</b>${esc(x.from ? x.from + ' to ' : 'to ')}${esc(x.date)} · ${x.tx.length} transactions<br><span class="${x.check.ok ? 'ok' : 'bad'}">${x.check.ok ? '✓ Balances to bank totals' : x.recent ? '⚠ List and bank balance differ' : '⚠ Does not balance'}</span><br><span class="muted" style="font-size:12px">${esc(x.check.detail || '')}</span><br><button data-del="${esc(x.id)}">Remove</button></div>`).join('')}</div>` + invFiles() + pwPanel() + catsPanel();
 }
 const PIEC = ['#ff5c8a', '#0a2540', '#4fa3d9', '#f4a259', '#5b8e7d', '#8e6c8a', '#e3c567', '#2e86ab', '#b0b7bf'];
 function pieSlices(list) {
@@ -4274,7 +4342,7 @@ b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 b.setAttribute('aria-label','Log out');if(tr)tr.appendChild(b);else p.insertBefore(b,h.nextSibling);b.addEventListener('click',function(){try{if(pinRec){pinLockNow();}else{pinShow('set');document.getElementById('lockMsg').textContent='Set a PIN first, so Log out can lock the app.';}}catch(e){}});
 })();
 </script>
-<script>window.__pfVer='18 Dec 2026 11:40';(function(){const b=document.getElementById('updapp');if(!b)return;b.title='App version '+window.__pfVer+'. Click to load the latest version of the app.';
+<script>window.__pfVer='18 Dec 2026 12:10';(function(){const b=document.getElementById('updapp');if(!b)return;b.title='App version '+window.__pfVer+'. Click to load the latest version of the app.';
 const done=()=>{b.disabled=false;b.textContent='Update app';try{toast('Could not reload the app here. Close the app and open it again to load the latest version.',6000);}catch(e){}};
 b.addEventListener('click',async()=>{b.disabled=true;b.textContent='Updating…';
 try{if('caches' in window){const ks=await caches.keys();await Promise.all(ks.filter(k=>k.startsWith('pf-')).map(k=>caches.delete(k)));}if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})));}}catch(e){}

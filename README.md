@@ -21,6 +21,10 @@ Open https://dwdenwilliams9-sudo.github.io/personal-finance-dashboards/offline/ 
 
 Data Input reads screenshots of the PPS portal (Consolidated portfolio) and the Old Mutual app (Save & Invest). Reading happens on the device with Tesseract (Apache 2.0), kept in `offline/ocr/`; the online app loads the same files from jsDelivr. You check the values before they are saved.
 
+## Recent bank transactions
+
+Data Input also reads FNB's "Account transaction history" CSV for current and credit card accounts. Only transactions after the last loaded statement count, and the next statement replaces them.
+
 ## Offline behaviour (keep this when updating the apps)
 
 The launchers open the live app at Google. With no internet, or when Google does not answer, they open `offline/` instead if this device was linked with the sync key. Each `sw.js` keeps its files in its own browser database and may delete only its own caches, because all apps on this web address share one cache.
