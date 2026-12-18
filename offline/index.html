@@ -652,7 +652,7 @@ details.esec .pm::before{content:'+';display:inline-grid;place-items:center;widt
 <section class="band plate"><div class="wrap">
   <div class="bar"><div class="brand" aria-label="Name 1 Personal Finances"><span class="b1 nameed" id="hname" title="Click to type your name" tabindex="0" role="textbox" aria-label="Your name (click to change)">Name 1</span><span class="b2">Personal Finances</span></div><span class="atag team" id="vtag" title="Team version">TEAM · OFFLINE</span><button class="qbtn" id="helpb" aria-haspopup="dialog" aria-expanded="false" aria-controls="help" title="About Personal Finances">?</button><div class="hdr">
     <div class="hrow" id="toprow"><span class="pinwrap"><button class="btn ghost" id="pinbtn" title="PIN lock">🔒 PIN</button><div class="pinmenu" id="pinmenu" role="menu" hidden></div></span></div>
-    <div class="hrow" id="row1"><div class="addm"><button class="btn" id="addb" aria-haspopup="menu" aria-expanded="false">+ Data Input ▾</button><div class="addmenu" id="addmenu" role="menu" hidden><label role="menuitem" for="file">Choose files…<span>PDF, CSV or workbook</span></label><label role="menuitem" for="dir">Choose a folder…<span>Reads every file in the folder and its subfolders</span></label><label role="menuitem" for="bakin">Restore from backup…<span>A Personal-Finances-backup .json file; merged, never doubled</span></label></div></div><input id="file" type="file" accept="application/pdf,.pdf,.xlsx,.xlsm,.csv,text/csv" multiple hidden><input id="dir" type="file" webkitdirectory directory multiple hidden><input id="bakin" type="file" accept=".json,application/json" hidden><div class="pbtns" id="pbtns" hidden><button class="btn ghost" id="pr1" title="Save the tab you are on as a print-ready PDF. Hold Ctrl (Cmd on a Mac) and click tabs to print only those tabs.">Print page</button><button class="btn ghost" id="prall" title="Cash Flow and Graph in one PDF">Print pack</button></div><button class="btn ghost" id="xl" hidden>Download Excel</button></div>
+    <div class="hrow" id="row1"><div class="addm"><button class="btn" id="addb" aria-haspopup="menu" aria-expanded="false">+ Data Input ▾</button><div class="addmenu" id="addmenu" role="menu" hidden><label role="menuitem" for="file">Choose files…<span>PDF, CSV, workbook or screenshot</span></label><label role="menuitem" for="dir">Choose a folder…<span>Reads every file in the folder and its subfolders</span></label><label role="menuitem" for="bakin">Restore from backup…<span>A Personal-Finances-backup .json file; merged, never doubled</span></label></div></div><input id="file" type="file" accept="application/pdf,.pdf,.xlsx,.xlsm,.csv,text/csv,image/png,image/jpeg,image/webp,.png,.jpg,.jpeg" multiple hidden><input id="dir" type="file" webkitdirectory directory multiple hidden><input id="bakin" type="file" accept=".json,application/json" hidden><div class="pbtns" id="pbtns" hidden><button class="btn ghost" id="pr1" title="Save the tab you are on as a print-ready PDF. Hold Ctrl (Cmd on a Mac) and click tabs to print only those tabs.">Print page</button><button class="btn ghost" id="prall" title="Cash Flow and Graph in one PDF">Print pack</button></div><button class="btn ghost" id="xl" hidden>Download Excel</button></div>
     <div class="hrow" id="row2"><button class="btn ghost" id="updapp" type="button" title="Click to load the latest version of the app.">Update app</button><button class="btn ghost" id="offb" type="button" hidden title="Open the offline app: it works without internet and keeps itself in step with this app">Offline app</button><button class="btn ghost" id="bak" hidden title="Save every statement, document, category and correction as one file">Download backup</button><button class="btn ghost" id="inst" hidden>Install as desktop app</button></div></div></div>
   <h1 id="headline">Drop your bank statements to see where the money goes</h1>
   <p class="sub" id="subline">Current account and credit card PDFs. Each statement is read in your browser and checked against the bank's own totals.</p>
@@ -2529,7 +2529,7 @@ function retView(RET0, opts) {
   const isDen = !own || own === 'Name 1';
   const chipRow = (label, attr, items, sel, allLab) => `<div class="chips" role="group" aria-label="${label}">${[['', allLab, null], ...items].map(([k, l, v]) => `<button class="chip2" ${attr}="${esc(k)}" aria-pressed="${k === sel}">${esc(l)}${v != null ? ` <span class="cv">${esc(R0(v))}</span>` : ''}</button>`).join('')}</div>`;
 
-  if (!RET || !RET.rows.length) return `<div class="inv-empty"><h2>No retirement products loaded yet</h2><p>Drop the files from your <b>Retirement</b> folder onto this page, or use <b>+ Data Input</b>:</p><ul><li>Sentinel benefit statement (PDF), activity summary (CSV) and contribution workbook</li><li>PPS investment statement, Profit-Share Account statement and your PPS workbook</li><li>Sanlam plan statements and benefit statement</li><li>Old Mutual quarterly statement</li><li>Liberty policy summary</li><li>Momentum Wealth investment statements (detailed or short)</li></ul><p class="note">Password-protected statements open automatically when the password is in the file name, as in "(Password 12345678)"; otherwise the app asks for it.</p></div>`;
+  if (!RET || !RET.rows.length) return `<div class="inv-empty"><h2>No retirement products loaded yet</h2><p>Drop the files from your <b>Retirement</b> folder onto this page, or use <b>+ Data Input</b>:</p><ul><li>Sentinel benefit statement (PDF), activity summary (CSV) and contribution workbook</li><li>PPS investment statement, Profit-Share Account statement and your PPS workbook, or a screenshot of the PPS portal (Consolidated portfolio)</li><li>Sanlam plan statements and benefit statement</li><li>Old Mutual quarterly statement, or a screenshot of the Old Mutual app (Save &amp; Invest)</li><li>Liberty policy summary</li><li>Momentum Wealth investment statements (detailed or short)</li></ul><p class="note">Password-protected statements open automatically when the password is in the file name, as in "(Password 12345678)"; otherwise the app asks for it.</p></div>`;
   const PCT = v => v == null ? '–' : (v * 100).toFixed(2) + '%';
   const MY = s => { if (!s) return '–'; const [y, m, d] = s.split('-'); const mn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m - 1]; return d ? `${+d} ${mn} ${y}` : `${mn} ${y}`; };
   const catOf = r => /annuity/i.test(r.type) ? 'Retirement annuities' : /profit/i.test(r.type) ? 'Profit-share' : /pension|provident|fund/i.test(r.type) ? 'Pension & provident funds' : 'Other';
@@ -3295,13 +3295,18 @@ let TX = [], STATUS = {}, VIS = [], SUM = null, gFrom = '', gTo = '';
 const LS = 'fnb-analyser-v1';
 const GAS = typeof google !== 'undefined' && !!(google.script && google.script.run);
 let gasT = null, gasReady = false;
-const gasPush = () => { if (!GAS || !gasReady) return; clearTimeout(gasT); gasT = setTimeout(() => { note('Saving to your Google Drive…'); google.script.run.withSuccessHandler(() => note('Saving: privately to your own Google Drive (file "Personal Finances data.json", shared with the Claude copy). ' + statements.length + ' statements loaded.')).withFailureHandler(e => note('Could not save to your Google Drive (' + (e && e.message || e) + '); kept in this browser.')).saveData(JSON.stringify({ statements, invDocs, overrides, customCats, ownerName, savedAt: new Date().toISOString(), savedBy: 'Apps Script' })); }, 1500); };
+// Before every save the app first takes in what another device, tab or Claude saved meanwhile, so an app left open never overwrites newer data
+let pulling = false, gasPulled = 0; const goneIds = new Set();
+function pullMerge(d) { if (!d) return 0; pulling = true; let n = 0; try { n = mergeData({ ...d, statements: (d.statements || []).filter(x => x && !goneIds.has(x.id)), invDocs: (d.invDocs || []).filter(x => x && !goneIds.has(x.id)) }); } finally { pulling = false; } if (n) refresh(); return n; }
+const gasPull = () => new Promise((ok, no) => google.script.run.withSuccessHandler(t => { try { gasPulled = Date.now(); ok(pullMerge(t ? JSON.parse(t) : null)); } catch (e) { no(e); } }).withFailureHandler(no).loadData());
+if (GAS) document.addEventListener('visibilitychange', () => { if (!document.hidden && gasReady && Date.now() - gasPulled > 60000) { gasPulled = Date.now(); gasPull().catch(() => { }); } });
+const gasPush = () => { if (!GAS || !gasReady || pulling) return; clearTimeout(gasT); gasT = setTimeout(async () => { note('Saving to your Google Drive…'); try { await gasPull(); } catch (e) { note('Could not reach your Google Drive (' + (e && e.message || e) + '); kept in this browser, trying again shortly.'); clearTimeout(gasT); gasT = setTimeout(gasPush, 20000); return; } google.script.run.withSuccessHandler(() => note('Saving: privately to your own Google Drive (file "Personal Finances data.json", shared with the Claude copy). ' + statements.length + ' statements loaded.')).withFailureHandler(e => note('Could not save to your Google Drive (' + (e && e.message || e) + '); kept in this browser.')).saveData(JSON.stringify({ statements, invDocs, overrides, customCats, ownerName, savedAt: new Date().toISOString(), savedBy: 'Apps Script' })); }, 1500); };
 const saveLocal = () => { try { localStorage.setItem(LS, JSON.stringify({ statements, invDocs, overrides, customCats, pdfPw, ownerName })); } catch (e) { } gasPush(); drvPush(); if (window.__offPush) window.__offPush(); };
 const loadLocal = () => { try { const d = JSON.parse(localStorage.getItem(LS) || 'null'); if (d) { statements = d.statements || []; invDocs = d.invDocs || []; pdfPw = d.pdfPw || []; overrides = d.overrides || {}; customCats = d.customCats || []; if (d.ownerName) ownerName = d.ownerName; applyCustom(); } } catch (e) { } applyName(); };
 const col = () => db.collection('data/users/' + uid);
-async function saveStatement(s) { saveLocal(); if (db && uid) try { await col().doc(s.id).set({ kind: 'statement', s }); } catch (e) { note('Could not save to your account (' + (e.code || e) + '); kept in this browser.'); } }
-async function saveInv(d) { saveLocal(); if (db && uid) try { await col().doc(d.id).set({ kind: 'inv', d }); } catch (e) { note('Could not save to your account (' + (e.code || e) + '); kept in this browser.'); } }
-async function removeStatement(id) { saveLocal(); if (db && uid) try { await col().doc(id).delete(); } catch (e) { } }
+async function saveStatement(s) { goneIds.delete(s.id); saveLocal(); if (db && uid) try { await col().doc(s.id).set({ kind: 'statement', s }); } catch (e) { note('Could not save to your account (' + (e.code || e) + '); kept in this browser.'); } }
+async function saveInv(d) { goneIds.delete(d.id); saveLocal(); if (db && uid) try { await col().doc(d.id).set({ kind: 'inv', d }); } catch (e) { note('Could not save to your account (' + (e.code || e) + '); kept in this browser.'); } }
+async function removeStatement(id) { goneIds.add(id); saveLocal(); if (db && uid) try { await col().doc(id).delete(); } catch (e) { } }
 let ovBusy = Promise.resolve();
 function saveOverrides() { saveLocal(); if (db && uid) ovBusy = ovBusy.then(() => col().doc('prefs').set({ kind: 'prefs', overrides, customCats, pdfPw, ownerName })).catch(() => { }); }
 const note = t => { $('#store').textContent = t; };
@@ -3382,9 +3387,10 @@ async function driveSync(quiet) {
   } catch (e) { note('Sync with Google Drive is off (' + ((e && (e.code || e.message)) || e) + '). Data here is kept in your Claude account only.'); }
 }
 function drvPush(now) {
-  if (!mcpD || !drvReady) return; clearTimeout(drvT);
+  if (!mcpD || !drvReady || pulling) return; clearTimeout(drvT);
   drvT = setTimeout(() => { drvBusy = drvBusy.then(async () => {
     try {
+      const fl = await drvList(); if (fl.length) { const r0 = await mcpD.callTool(DRV_SRV, 'download_file_content', { fileId: fl[0].id }), t0 = drvText(drvPayload(r0)); pullMerge(t0 ? JSON.parse(t0) : null); } // take in newer data first
       const body = JSON.stringify({ statements, invDocs, overrides, customCats, ownerName, savedAt: new Date().toISOString(), savedBy: 'Claude' });
       const r = await mcpD.callTool(DRV_SRV, 'create_file', { title: DRV_NAME, textContent: body, contentMimeType: 'application/json', disableConversionToGoogleType: true });
       const f = drvFind(drvPayload(r), o => typeof o.id === 'string' && (o.title || o.name)); const old = drvMine.slice(); if (f) { drvMine = [f.id]; drvKeep(); }
@@ -3402,7 +3408,7 @@ async function initStore() {
         const iv = new Set((d.invDocs || []).map(x => x.id)); invDocs = (d.invDocs || []).concat(invDocs.filter(x => !iv.has(x.id)));
         if (d.ownerName) { ownerName = d.ownerName; applyName(); }
         overrides = { ...(d.overrides || {}), ...overrides }; for (const c of (d.customCats || [])) if (!customCats.some(x => x.name === c.name)) customCats.push(c); applyCustom(); }
-      gasReady = true; saveLocal(); refresh();
+      gasReady = true; gasPulled = Date.now(); saveLocal(); refresh();
       note('Saving: privately to your own Google Drive (file "Personal Finances data.json", shared with the Claude copy). ' + statements.length + ' statements loaded.');
     }).withFailureHandler(e => note('Could not open your Google Drive copy (' + (e && e.message || e) + '); saving in this browser only.')).loadData();
     return; }
@@ -3467,14 +3473,90 @@ async function addInv(d, f) {
   const i = invDocs.findIndex(x => x.id === d.id); if (i >= 0) invDocs[i] = d; else invDocs.push(d);
   await saveInv(d); return i >= 0;
 }
+// ---------- Screenshots (PNG / JPG): read on this device with Tesseract, then checked by you before saving ----------
+// Supported: PPS portal "Consolidated portfolio" and Old Mutual app "Save & Invest". The picture never leaves the device.
+const OCR_VER = '5.1.1', IMG_RE = /\.(png|jpe?g|webp)$/i;
+const isShot = f => IMG_RE.test(f.name) || /^image\/(png|jpe?g|webp)$/i.test(f.type || '');
+let ocrW = null;
+function ocrWorker() {
+  if (ocrW) return ocrW;
+  const cdn = 'https://cdn.jsdelivr.net/npm/', own = GAS ? '' : new URL('ocr/', document.baseURI).href;
+  ocrW = (async () => {
+    if (!window.Tesseract) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = cdn + 'tesseract.js@' + OCR_VER + '/dist/tesseract.min.js'; if (own) s.src = own + 'tesseract.min.js'; s.onload = ok; s.onerror = () => no(new Error('the screenshot reader could not be loaded. Check the internet connection and try again.')); document.head.append(s); });
+    return Tesseract.createWorker('eng', 1, own ? { workerPath: own + 'worker.min.js', corePath: own + 'tesseract-core-simd-lstm.wasm.js', langPath: own.replace(/\/$/, ''), gzip: false, workerBlobURL: false }
+      : { workerPath: cdn + 'tesseract.js@' + OCR_VER + '/dist/worker.min.js', corePath: cdn + 'tesseract.js-core@' + OCR_VER + '/tesseract-core-simd-lstm.wasm.js', langPath: cdn + '@tesseract.js-data/eng@1.0.0/4.0.0_best_int' });
+  })();
+  ocrW.catch(() => { ocrW = null; });
+  return ocrW;
+}
+// The date in the file name (Screenshot_20261218…, WhatsApp Image 2026-12-18…), else the date of the file, never in the future
+function shotDate(f) {
+  const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), today = iso(new Date());
+  const m = f.name.match(/(?<!\d)(20\d\d)[-_.]?(0[1-9]|1[0-2])[-_.]?(0[1-9]|[12]\d|3[01])(?!\d)/), a = m ? `${m[1]}-${m[2]}-${m[3]}` : f.lastModified ? iso(new Date(f.lastModified)) : today;
+  return a > today ? today : a;
+}
+const editDist = (a, b) => { let p = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[b.length]; };
+function parseScreenshot(text, docs) {
+  const lines = String(text).split('\n').map(x => x.trim()).filter(Boolean), all = lines.join('\n');
+  const pps = /\bPPS\b|ppsisecure/i.test(all) && /INV\s?\d{6}/i.test(all), om = !pps && /Old\s*Mutual/i.test(all);
+  if (!pps && !om) return null;
+  const known = {}; (docs || []).filter(d => d.kind === (pps ? 'ret-pps' : 'ret-om')).sort((a, b) => String(a.date).localeCompare(String(b.date))).forEach(d => (d.items || []).forEach(x => { if (x.plan) known[x.plan] = x; }));
+  // one misread digit is put right from the plan numbers already in the app
+  const snap = p => { if (known[p]) return p; const n = Object.keys(known).filter(k => editDist(k, p) <= 1); return n.length === 1 ? n[0] : p; };
+  const amt = l => { const m = l.match(/(?:^|[^A-Za-z])R\s*(\d[\d ,]*[.,]\d{2})(?!\d)/); return m ? parseFloat(m[1].replace(/[ ,.](?=.*[.,]\d{2}$)/g, '').replace(',', '.')) : null; };
+  const items = []; let plan = null, total = null, tot = false;
+  for (const l of lines) {
+    const pm = pps ? l.replace(/\s/g, '').match(/INV(\d{11,15})/i) : /%\s*$|R\s*\d/.test(l) && !/^\D*\d{7,9}\b/.test(l) ? null : l.match(/(?<![\d.,])(\d{7,9})(?![\d.,])/);
+    if (pm) { plan = snap(pps ? 'INV' + pm[1] : pm[1]); tot = false; }
+    if (/TOTAL\s+(MARKET\s+VALUE|INVESTMENTS)/i.test(l)) { tot = true; plan = null; }
+    const v = amt(l); if (v == null) continue;
+    if (tot) { total = v; tot = false; } else if (plan) { const k = known[plan] || {}; if (!items.some(x => x.plan === plan)) items.push({ owner: k.owner || DEFAULT_OWNER, id: (pps ? 'PPS-' : 'OM-') + plan, provider: pps ? 'PPS' : 'Old Mutual', product: k.product || (pps ? 'PPS Retirement Annuity' : 'Old Mutual Retirement Annuity Investment'), type: k.type || 'Retirement annuity', plan, value: v, ...(k.start ? { start: k.start } : {}) }); plan = null; }
+  }
+  if (!items.length) return null;
+  const sum = Math.round(items.reduce((t, x) => t + x.value, 0) * 100) / 100;
+  return { kind: pps ? 'ret-pps' : 'ret-om', items, total, ok: total != null && Math.abs(sum - total) < 0.005 };
+}
+async function readShot(f) {
+  let bmp; try { bmp = await createImageBitmap(f); } catch (e) { throw new Error('this picture could not be opened. Save it as PNG or JPG.'); }
+  const k = Math.min(3, Math.max(0.5, 1400 / bmp.width)), c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(bmp, 0, 0, c.width, c.height);
+  const w = await ocrWorker(); let best = null;
+  for (const psm of ['11', '6', '4']) { await w.setParameters({ tessedit_pageseg_mode: psm }); const r = parseScreenshot((await w.recognize(c)).data.text, invDocs); if (r && (!best || r.ok || r.items.length > best.items.length)) best = r; if (best && best.ok) break; }
+  if (!best) throw new Error('no values recognised. Screenshots of the PPS portal (Consolidated portfolio) and the Old Mutual app (Save & Invest) can be read; for anything else load the statement.');
+  return best;
+}
+// Shows what was read; nothing is saved until you press Save
+function checkShot(r, f) {
+  return new Promise(res => {
+    const el = document.createElement('div'); el.className = 'modal'; el.id = 'shotm'; el.style.zIndex = 9000;
+    const inp = v => v.toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/[\s\u00a0]/g, ' ').replace(',', '.');
+    el.innerHTML = `<form class="mbox" role="dialog" aria-modal="true" aria-labelledby="shoth" style="max-height:88vh;overflow:auto"><h2 id="shoth">Check the values: ${esc(r.items[0].provider)}</h2><p class="note" style="margin:0">Read from ${esc(f.name)}. Correct anything that differs from your screen, then save.</p><label>Values as at<input type="date" id="shotd" value="${shotDate(f)}" required></label>${r.items.map((x, i) => `<label>${esc(x.product)} ${esc(x.plan)}<input data-sv="${i}" inputmode="decimal" autocomplete="off" value="${inp(x.value)}"></label>`).join('')}<p id="shott" role="status" style="margin:0;font-size:14px;font-weight:600"></p><div class="mrow"><button type="button" class="btn sec2" id="shotx">Cancel</button><button class="btn" type="submit" id="shots">Save</button></div></form>`;
+    document.body.append(el); const q = s => el.querySelector(s), num = t => { const s = t.replace(/[R\s\u00a0]/g, '').replace(/,(?=\d{2}$)/, '.').replace(/,/g, ''); return /^\d+(\.\d+)?$/.test(s) ? parseFloat(s) : NaN; };
+    const chk = () => { const v = [...el.querySelectorAll('[data-sv]')].map(i => num(i.value)), bad = v.some(isNaN), s = Math.round(v.reduce((a, b) => a + b, 0) * 100) / 100, ok = !bad && r.total != null && Math.abs(s - r.total) < 0.005, t = q('#shott');
+      t.textContent = bad ? 'Type each value as a number, for example 45 890.10' : ok ? `✓ Adds up to the total on the screen: ${RC(s)}` : r.total == null ? `Total ${RC(s)}. No total was read from the screen, so check each value.` : `⚠ These add up to ${RC(s)}, but the screen total was read as ${RC(r.total)}. Check each value.`;
+      t.style.color = ok ? 'var(--ink)' : '#b3261e'; q('#shots').disabled = bad; q('#shots').textContent = ok || r.total == null ? 'Save' : 'Save anyway'; return v; };
+    el.addEventListener('input', chk); chk(); q('#shots').focus();
+    const done = v => { el.remove(); res(v); };
+    q('#shotx').onclick = () => done(null); el.addEventListener('keydown', e => { if (e.key === 'Escape') done(null); });
+    q('form').onsubmit = e => { e.preventDefault(); const v = chk(); if (v.some(isNaN)) return; const date = q('#shotd').value, pps = r.kind === 'ret-pps', src = (pps ? 'PPS portal' : 'Old Mutual app') + ' (screenshot)';
+      const same = pps && invDocs.find(d => d.kind === 'ret-pps' && d.date === date && (d.items || []).some(x => /portal/i.test(x.src || '')));
+      done({ kind: r.kind, key: pps ? (same ? same.key : 'RPPS-APP') : 'ROM-OMAPP', date, items: r.items.map((x, i) => ({ ...x, value: v[i], asAt: date, src })) }); };
+  });
+}
 async function addFiles(files, folder) {
-  const all = [...files]; files = all.filter(f => /\.(pdf|xlsx|xlsm|csv)$/i.test(f.name) && !/^~\$|^\./.test(f.name));
+  const all = [...files]; files = all.filter(f => (/\.(pdf|xlsx|xlsm|csv)$/i.test(f.name) || (isShot(f) && !(folder && invDocs.some(d => d.file === f.name)))) && !/^~\$|^\./.test(f.name));
   const skipped = all.length - files.length;
-  if (!files.length) { if (folder) toast(`No statements found in ${folder} (PDF, CSV or workbook).`, 5000); return; }
+  if (!files.length) { toast(folder ? `No new statements found in ${folder} (PDF, CSV, workbook or screenshot).` : 'That type of file cannot be read. Choose a PDF, CSV, workbook or screenshot (PNG or JPG).', 5000); return; }
   toast('Reading ' + files.length + ' file' + (files.length > 1 ? 's' : '') + (folder ? ' from ' + folder : '') + '…', 0);
   const msgs = []; let gotInv = false, gotBank = false, gotRet = false, gotRisk = false, gotLiab = false, gotBs = false;
   for (const f of files) {
     try {
+      if (isShot(f)) {
+        toast('Reading screenshot ' + f.name + '… The first one takes a little longer.', 0);
+        const r = await readShot(f); toast('Check the values, then save.', 1500); const d = await checkShot(r, f);
+        if (!d) { msgs.push(f.name + ': cancelled, nothing saved'); continue; }
+        const rep = await addInv(d, f); gotRet = true; msgs.push(`${d.items[0].provider} screenshot (${d.date}): ${d.items.length} product${d.items.length === 1 ? '' : 's'}, ${R0(d.items.reduce((t, x) => t + x.value, 0))}${rep ? ' (replaced)' : ''}`); continue;
+      }
       if (/\.xlsx?m?$/i.test(f.name)) {
         const rows = await xlsxRows(f); let d;
         const fw = parseFinancialsWorkbook(rows, f.name);
@@ -4192,7 +4274,7 @@ b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 b.setAttribute('aria-label','Log out');if(tr)tr.appendChild(b);else p.insertBefore(b,h.nextSibling);b.addEventListener('click',function(){try{if(pinRec){pinLockNow();}else{pinShow('set');document.getElementById('lockMsg').textContent='Set a PIN first, so Log out can lock the app.';}}catch(e){}});
 })();
 </script>
-<script>window.__pfVer='11 Dec 2026 09:40';(function(){const b=document.getElementById('updapp');if(!b)return;b.title='App version '+window.__pfVer+'. Click to load the latest version of the app.';
+<script>window.__pfVer='18 Dec 2026 11:40';(function(){const b=document.getElementById('updapp');if(!b)return;b.title='App version '+window.__pfVer+'. Click to load the latest version of the app.';
 const done=()=>{b.disabled=false;b.textContent='Update app';try{toast('Could not reload the app here. Close the app and open it again to load the latest version.',6000);}catch(e){}};
 b.addEventListener('click',async()=>{b.disabled=true;b.textContent='Updating…';
 try{if('caches' in window){const ks=await caches.keys();await Promise.all(ks.filter(k=>k.startsWith('pf-')).map(k=>caches.delete(k)));}if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})));}}catch(e){}
