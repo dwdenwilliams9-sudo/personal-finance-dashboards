@@ -2863,14 +2863,14 @@ const lNum = s => { if (s == null) return null; const t = String(s).replace(/[R\
 const lDate = s => { const m = String(s || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : null; };
 function parseHomeLoanPdf(lines, fileName) {
   const flat = lines.map(l => l.map(s => s.s).join('  ')), all = flat.join('\n');
-  if (!/(huisleningstaat|home ?loan statement)/i.test(all) || !/(Verbandno|Bond (?:account )?(?:no|number)|Loan account (?:no|number))/i.test(all)) return null;
+  if (!/(huisleningstaat|home ?loan statement)/i.test(all) || !/(Verbandno|Rekening(?:nommer|no)|Bond (?:account )?(?:no|number)|Loan account (?:no|number)|Account (?:no|number))/i.test(all)) return null;
   const after = (re) => { for (let i = 0; i < lines.length; i++) { const L = lines[i], k = L.findIndex(x => re.test(x.s)); if (k >= 0) { if (L[k + 1]) return L[k + 1].s; } } return null; };
   // label row followed by a value row (Totale leningsbedrag | Uitstaande saldo | Paaiement)
   const hdr = lines.findIndex(L => L.some(x => /^(Totale leningsbedrag|Total loan amount)$/i.test(x.s)));
   let loan = null, bal = null, inst = null;
   if (hdr >= 0 && lines[hdr + 1]) { const H = lines[hdr], V = lines[hdr + 1]; const near = re => { const h = H.find(x => re.test(x.s)); if (!h) return null; const v = V.reduce((b, x) => !b || Math.abs(x.x - h.x) < Math.abs(b.x - h.x) ? x : b, null); return v ? lNum(v.s) : null; };
     loan = near(/leningsbedrag|loan amount/i); bal = near(/Uitstaande|Outstanding/i); inst = near(/Paaiement|Instalment/i); }
-  const bond = (after(/^(Verbandno:?|Bond (?:account )?(?:no|number):?|Loan account (?:no|number):?)$/i) || '').replace(/\s/g, '');
+  const bond = (after(/^(?:Verbandno|Rekening(?:nommer|no)|Bond (?:account )?(?:no|number)|Loan account (?:no|number)|Account (?:no|number))\.?:?$/i) || '').replace(/\s/g, '');
   const stDate = lDate(after(/^(Staatdatum:?|Statement date:?)$/i));
   const regDate = lDate(after(/^(Registrasiedatum:?|Registration date:?)$/i));
   const regAmt = lNum(after(/^(Geregistreerde bedrag:?|Registered amount:?)$/i));
