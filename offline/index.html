@@ -986,7 +986,8 @@ function categorize(t, rules, overrides, acctType) {
   const k = merchantKey(t.desc) + '|' + (t.amt > 0 ? '+' : '-');
   if (overrides && overrides[k]) return RENAMED[overrides[k]] || overrides[k];
   if (t.csv) { const o = csvOverride(k, overrides); if (o) return RENAMED[o] || o; }
-  if (OWNER_RE && OWNER_RE.test(t.desc)) return 'Transfers between own accounts';
+  // card payments you make yourself start with "1sa" or "1bb" before your name
+  if (OWNER_RE && (OWNER_RE.test(t.desc) || (t.amt > 0 && acctType === 'card' && OWNER_RE.test(t.desc.replace(/^\d?(?:sa|bb) /i, ''))))) return 'Transfers between own accounts';
   for (const [cat, re, dir, at] of rules) {
     if (dir && (dir === '+') !== (t.amt > 0)) continue;
     if (at && at !== acctType) continue;
@@ -3402,7 +3403,7 @@ function mergeData(d) { // union: nothing is lost from either side; the same doc
   if (!d) return 0; let n = 0;
   for (const s of (d.statements || [])) { if (!s || !s.id) continue; const i = statements.findIndex(y => y.id === s.id); if (i < 0) statements.push(s); else if (stampOf(s) > stampOf(statements[i])) statements[i] = s; else continue; n++; saveStatement(s); }
   for (const x of (d.invDocs || [])) { if (!x || !x.id) continue; const i = invDocs.findIndex(y => y.id === x.id); if (i < 0) invDocs.push(x); else if (stampOf(x) > stampOf(invDocs[i])) invDocs[i] = x; else continue; n++; saveInv(x); }
-  if (d.ownerName && !ownerName) { ownerName = d.ownerName; applyName(); }
+  if (d.ownerName && !ownerName) { ownerName = d.ownerName; applyName(); n++; }
   const before = JSON.stringify(overrides); overrides = { ...(d.overrides || {}), ...overrides }; let cc = false; for (const c of (d.customCats || [])) if (!customCats.some(x => x.name === c.name)) { customCats.push(c); cc = true; }
   if (cc) applyCustom(); if (cc || JSON.stringify(overrides) !== before) { n++; saveOverrides(); }
   return n;
@@ -4383,7 +4384,7 @@ b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 b.setAttribute('aria-label','Log out');if(tr)tr.appendChild(b);else p.insertBefore(b,h.nextSibling);b.addEventListener('click',function(){try{if(pinRec){pinLockNow();}else{pinShow('set');document.getElementById('lockMsg').textContent='Set a PIN first, so Log out can lock the app.';}}catch(e){}});
 })();
 </script>
-<script>window.__pfVer='19 Dec 2026 08:45';(function(){const b=document.getElementById('updapp');if(!b)return;b.title='App version '+window.__pfVer+'. Click to load the latest version of the app.';
+<script>window.__pfVer='19 Dec 2026 09:10';(function(){const b=document.getElementById('updapp');if(!b)return;b.title='App version '+window.__pfVer+'. Click to load the latest version of the app.';
 const done=()=>{b.disabled=false;b.textContent='Update app';try{toast('Could not reload the app here. Close the app and open it again to load the latest version.',6000);}catch(e){}};
 b.addEventListener('click',async()=>{b.disabled=true;b.textContent='Updating…';
 try{if('caches' in window){const ks=await caches.keys();await Promise.all(ks.filter(k=>k.startsWith('pf-')).map(k=>caches.delete(k)));}if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})));}}catch(e){}
