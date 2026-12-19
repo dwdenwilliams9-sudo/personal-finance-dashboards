@@ -1618,8 +1618,9 @@ function buildPrintPdf(jsPDF, which, S, STATUS, opts) {
       rows.forEach((r, j) => add(rowCells(r.cat, r.vals), { kind, band: j % 2 === 1, vals: r.vals }));
       if (tot) add(rowCells(totLabel, tot), { kind, tot: true, vals: tot });
     };
-    section('INCOME', S.income, 'income', S.totIncome, 'Total income');
-    section('EXPENSES', S.expense, 'expense', S.totExpense, 'Total expenses');
+    const big = rows => pctMode ? rows : rows.slice().sort((a, b) => sum(b.vals) - sum(a.vals)); // largest total first
+    section('INCOME', big(S.income), 'income', S.totIncome, 'Total income');
+    section('EXPENSES', big(S.expense), 'expense', S.totExpense, 'Total expenses');
     add(rowCells('Net (income - expenses)', S.net), { tot: true, vals: S.net });
     section('SAVINGS & OWN-ACCOUNT TRANSFERS (net, not in totals)', S.savings.concat(S.transfer), null);
     const avail = H - (M + 13) - 16, target = avail / (body.length + 1) - 0.08;
@@ -3890,10 +3891,11 @@ function cfView() {
   }).join('') + (() => { const t = idx.reduce((a, i) => a + vals[i], 0); const lv = (() => { if (!LVA) return ''; const a = t / k, v = vals[idx[k - 1]], d = v - a, p = Math.abs(a) > 0.5 ? d / Math.abs(a) : null; const up = d > 0.5 ? (kind === 'income' ? 'in-up' : kind === 'expense' ? 'out-up' : '') : ''; return `<td class="vc ${up}" data-tip="${esc(`${mlab(selM[k - 1])}: ${R0(v)}\nAverage of ${k} month${k > 1 ? 's' : ''}: ${R0(a)}\nDifference: ${R0(d)}${p == null ? '' : ` (${P(p)})`}`)}">${p == null ? '–' : esc(P(p))}</td>`; })();
     return (sh.tot ? `<td class="tc${tl}">${esc(R0(t))}</td>` : '') + (sh.avg ? `<td class="tc${tl}">${esc(R0(t / k))}</td>` : '') + lv; })(); };
   const sec = (t, rows, kind, tot, totLabel) => `<tr class="sec"><td colspan="${cols}">${t}</td></tr>` + rows.map((r, j) => `<tr${j % 2 ? ' class="band"' : ''}><td>${esc(r.cat)}</td>${cells(r.vals, kind, r.cat)}</tr>`).join('') + (tot ? `<tr class="tot"><td>${totLabel}</td>${cells(tot, kind, null, kind || 'savings')}</tr>` : '');
-  const h = thead + '<tbody>' + sec('Income', S.income, 'income', S.totIncome, 'Total income') + sec('Expenses', S.expense, 'expense', S.totExpense, 'Total expenses')
+  const big = rows => rows.map(r => [idx.reduce((a, i) => a + r.vals[i], 0), r]).sort((a, b) => b[0] - a[0]).map(x => x[1]); // largest total for the ticked periods first
+  const h = thead + '<tbody>' + sec('Income', big(S.income), 'income', S.totIncome, 'Total income') + sec('Expenses', big(S.expense), 'expense', S.totExpense, 'Total expenses')
     + `<tr class="net"><td>Net (income − expenses)</td>${cells(S.net, 'income', null, 'net')}</tr>` + sec('Savings &amp; own-account transfers (net, kept out of totals)', S.savings.concat(S.transfer), null, (() => { const rs = S.savings.concat(S.transfer); return rs.length ? S.months.map((m, i) => rs.reduce((t, r) => t + r.vals[i], 0)) : null; })(), 'Net savings &amp; transfers') + '</tbody>';
   const parts = selM.filter(m => STATUS[m] && STATUS[m].length).map(m => `${mlab(m)}: ${STATUS[m].join(', ')}`);
-  return bar + `<div class="scroll"><table class="cft">${h}</table></div><p class="note">Click any amount, including the totals and averages, to see the transactions behind it. Variances compare each month with the month before it. Green: an income line (or net) went up. Red: an expense line went up. Total and Average cover the ticked periods only; Latest vs avg compares the last ticked month with that average. ${parts.length ? 'Partial months — ' + esc(parts.join('; ')) + '.' : ''}</p>`;
+  return bar + `<div class="scroll"><table class="cft">${h}</table></div><p class="note">Income and expenses are sorted from largest to smallest total for the ticked periods. Click any amount, including the totals and averages, to see the transactions behind it. Variances compare each month with the month before it. Green: an income line (or net) went up. Red: an expense line went up. Total and Average cover the ticked periods only; Latest vs avg compares the last ticked month with that average. ${parts.length ? 'Partial months — ' + esc(parts.join('; ')) + '.' : ''}</p>`;
 }
 function tableView(pctMode) {
   const S = SUM, n = S.months.length;
@@ -4381,7 +4383,7 @@ b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 b.setAttribute('aria-label','Log out');if(tr)tr.appendChild(b);else p.insertBefore(b,h.nextSibling);b.addEventListener('click',function(){try{if(pinRec){pinLockNow();}else{pinShow('set');document.getElementById('lockMsg').textContent='Set a PIN first, so Log out can lock the app.';}}catch(e){}});
 })();
 </script>
-<script>window.__pfVer='19 Dec 2026 08:00';(function(){const b=document.getElementById('updapp');if(!b)return;b.title='App version '+window.__pfVer+'. Click to load the latest version of the app.';
+<script>window.__pfVer='19 Dec 2026 08:45';(function(){const b=document.getElementById('updapp');if(!b)return;b.title='App version '+window.__pfVer+'. Click to load the latest version of the app.';
 const done=()=>{b.disabled=false;b.textContent='Update app';try{toast('Could not reload the app here. Close the app and open it again to load the latest version.',6000);}catch(e){}};
 b.addEventListener('click',async()=>{b.disabled=true;b.textContent='Updating…';
 try{if('caches' in window){const ks=await caches.keys();await Promise.all(ks.filter(k=>k.startsWith('pf-')).map(k=>caches.delete(k)));}if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})));}}catch(e){}
