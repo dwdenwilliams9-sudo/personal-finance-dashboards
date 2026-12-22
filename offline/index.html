@@ -682,7 +682,7 @@ details.esec .pm::before{content:'+';display:inline-grid;place-items:center;widt
 <li><b>Cash flow:</b> reads your bank current account and credit card statements, and the FNB transaction history (CSV) for the days since the last statement, and shows income against expenses by category, month by month. Transfers between your own accounts are left out.</li>
 <li><b>Investments, retirement, cover and loans:</b> brings the balances, values, premiums and debts from your provider statements together in one view.</li>
 <li><b>Net worth:</b> what you own less what you owe (your net worth), by month.</li>
-<li><b>Exceptions:</b> things to look out for: regular payments or income missing this month, amounts above or below usual, new large payments, possible double payments, investments maturing in the next 3 months, cash earning little interest, your top 10 suppliers and statements still to load. Click <b>Transactions</b> on a line to see the payments behind it.</li>
+<li><b>Exceptions:</b> things to look out for: regular payments or income missing this month, amounts above or below usual, new large payments, possible double payments, investments maturing in the next 3 months, cash earning little interest, your top 10 suppliers, the other Betalings by rank, and statements still to load. Click <b>Transactions</b> on a line to see the payments behind it.</li>
 <li><b>Reports:</b> Download Excel, Print page and Print pack (PDF). Also a PIN lock and a backup of all your data. To print only some tabs, hold Ctrl (Cmd on a Mac) and click each tab you want (they get a pink ✓), then press Print.</li>
 </ul>
 <h3>How to use it each month</h3>
@@ -3944,6 +3944,26 @@ $('#ncf').addEventListener('submit', e => {
 });
 const MONS = /^(Jan|Feb|Mar|Mrt|Maa|Apr|May|Mei|Jun|Jul|Aug|Sep|Oct|Okt|Nov|Dec|Des)$/;
 const plabel = t => { const w = t.desc.replace(/[,]/g, ' ').split(/\s+/).filter(x => x && !/\d/.test(x) && !/^Vods/i.test(x)); while (w.length > 1 && (MONS.test(w[w.length - 1]) || /^[A-Z]{1,3}Q?$/.test(w[w.length - 1]))) w.pop(); return (w.join(' ').slice(0, 48) || t.desc.slice(0, 48)) + (t.amt > 0 ? ' (in)' : ''); };
+// Suppliers on the Exceptions tab. Payments out ("Smart-Ap Betaling Na X", "Gereeld Bet Na X", "Rtc Pmt Na X", "Payment To X") are grouped by
+// who was paid, however the money was sent, and so are all payments to PPS. New statements follow the same rule. SUPP marks such a group in the payee filter.
+const SUPP = 'Supplier: ';
+const PAYTO = /^(?:(?:smart|ap|app|rtc|express|int|internet|fnb|ob|gereeld|immediate|instant|scheduled)[\s-]+)*(?:betaling|bet|pmt|payment)\s+(?:na|to)\s+(\S.*)$/i;
+let supC = { tx: null };
+function supMap() {
+  if (supC.tx === TXALL && supC.o === ownerName) return supC.map;
+  const own = String(ownerName || '').trim().split(/\s+/).filter(x => /^[A-Za-z'-]+$/.test(x)), q = x => x.replace(/[-']/g, '\\$&');
+  // your own name after the payee is only the reference ("Name 2 Name 1"), as are numbers and brackets
+  const ref = own.length > 1 ? new RegExp(`\\s+(?:${q(own[0])}|${q(own[0][0])}\\.?)\\s*${q(own[own.length - 1].slice(0, 5))}.*$`, 'i') : null;
+  const clean = x => { let y = x.replace(/,/g, ' ').replace(/\s+/g, ' ').trim(); if (ref) y = y.replace(ref, ''); y = y.replace(/\s+[\d(#].*$|\s+\S*\d.*$/, '').replace(/\s+(?:inv|ref|qu|acc)[-#.]*$/i, '').trim(); return y.replace(/^xtreme\b/i, 'Extreme'); };
+  const kf = n => n.toLowerCase().split(' ').slice(0, 2).join(' ');
+  const map = new Map(), G = {}, add = (t, k, n) => { const g = G[k] = G[k] || { names: [], paid: k !== 'pps' }; g.names.push(n); g.k = k; map.set(t, g); };
+  const out = TXALL.filter(t => t.amt < 0 && t.kind === 'expense'), rest = [];
+  for (const t of out) { const m = t.desc.match(PAYTO); if (/\bpps\b/i.test(t.desc)) add(t, 'pps', 'PPS'); else if (m) { const n = clean(m[1]); add(t, kf(n), n); } else if (t.csv) rest.push(t); }
+  for (const t of rest) { const n = clean(t.desc), k = kf(n); if (G[k]) add(t, k, n); }   // the bank's CSV gives only the name
+  for (const g of Object.values(G)) { let w = g.names[0].split(' '); for (const n of g.names) { const v = n.split(' '); let i = 0; while (i < w.length && i < v.length && w[i].toLowerCase() === v[i].toLowerCase()) i++; w = w.slice(0, Math.max(1, i)); } g.label = w.slice(0, 5).join(' '); }
+  supC = { tx: TXALL, o: ownerName, map }; return map;
+}
+const payHit = (t, p) => p.startsWith(SUPP) ? (supMap().get(t) || {}).label === p.slice(SUPP.length) : plabel(t) === p;
 function payees() {
   const g = {};
   for (const t of TX) { const l = plabel(t); g[l] = (g[l] || 0) + 1; }
@@ -3966,7 +3986,7 @@ const kwHit = (t, k) => { const s = (t.desc + ' ' + t.acct).toLowerCase(); retur
 const GRPS = { income: ['Total income', ['income']], expense: ['Total expenses', ['expense']], savings: ['Net savings & transfers', ['savings', 'transfer']], net: ['Net (income − expenses)', ['income', 'expense']] };
 function txFiltered(list = TX) {
   const kws = kwList(), gk = GRPS[filt.g] && GRPS[filt.g][1], ms = filt.ms ? filt.ms.split(',') : null, words = (filt.d || '').toLowerCase().split(/\s+/).filter(Boolean), am = amtTest(filt.a);
-  const rows = list.filter(t => (!filt.from || t.d >= filt.from) && (!filt.to || t.d <= filt.to) && (!filt.ac || t.acct === filt.ac) && (!filt.io || (filt.io === 'in') === (t.amt > 0)) && (!am || am(Math.abs(t.amt))) && words.every(w => t.desc.toLowerCase().includes(w)) && (!filt.m || t.m === filt.m) && (!filt.c || t.cat === filt.c) && (!filt.p || plabel(t) === filt.p) && (!gk || gk.includes(t.kind)) && (!ms || ms.includes(t.m)) && (!kws.length || kws.some(k => kwHit(t, k)))).slice().reverse();
+  const rows = list.filter(t => (!filt.from || t.d >= filt.from) && (!filt.to || t.d <= filt.to) && (!filt.ac || t.acct === filt.ac) && (!filt.io || (filt.io === 'in') === (t.amt > 0)) && (!am || am(Math.abs(t.amt))) && words.every(w => t.desc.toLowerCase().includes(w)) && (!filt.m || t.m === filt.m) && (!filt.c || t.cat === filt.c) && (!filt.p || payHit(t, filt.p)) && (!gk || gk.includes(t.kind)) && (!ms || ms.includes(t.m)) && (!kws.length || kws.some(k => kwHit(t, k)))).slice().reverse();
   const [k, dir] = (filt.s || '').split(':'); if (!k) return rows; // newest first unless a heading was clicked
   const g = { d: t => t.d, acct: t => t.acct, desc: t => t.desc.toLowerCase(), amt: t => t.amt, cat: t => t.cat.toLowerCase() }[k], s = dir === 'a' ? 1 : -1;
   return rows.sort((a, b) => { const x = g(a), y = g(b); return (x < y ? -1 : x > y ? 1 : 0) * s; });
@@ -3974,7 +3994,7 @@ function txFiltered(list = TX) {
 function txView() {
   const rows = txFiltered(), tot = rows.reduce((a, t) => a + t.amt, 0), P = payees();
   const opts = (list, sel, lab) => `<option value="">${lab}</option>` + list.map(v => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(v.length === 7 ? mlab(v) : v)}</option>`).join('');
-  const popts = `<option value="">All payees / descriptions (${P.length})</option>` + P.map(x => `<option value="${esc(x.label)}"${x.label === filt.p ? ' selected' : ''}>${esc(x.label)} · ${x.n}</option>`).join('');
+  const popts = `<option value="">All payees / descriptions (${P.length})</option>` + (filt.p && filt.p.startsWith(SUPP) ? `<option value="${esc(filt.p)}" selected>${esc(filt.p)}</option>` : '') + P.map(x => `<option value="${esc(x.label)}"${x.label === filt.p ? ' selected' : ''}>${esc(x.label)} · ${x.n}</option>`).join('');
   const keys = [...new Set(rows.map(t => t.key))], anyOv = keys.some(k => overrides[k]), scope = filt.g || filt.ms, picked = kwList().length || filt.p || filt.c || filt.m || filt.d || filt.from || filt.to || filt.ac || filt.io || amtTest(filt.a), narrowed = picked || scope;
   const scopeTxt = [GRPS[filt.g] ? GRPS[filt.g][0] : '', filt.ms ? filt.ms.split(',').map(mlab).join(', ') : ''].filter(Boolean).join(' · ');
   const kw = kwList(), kwSum = kw.length > 1 ? `<div class="kws">${kw.map(k => { const r = rows.filter(t => kwHit(t, k)); return `<span><b>${esc(k)}</b> · ${r.length} · ${esc(RC(r.reduce((a, t) => a + t.amt, 0)))}</span>`; }).join('')}</div>` : '';
@@ -4073,7 +4093,8 @@ function excBuild() {
   const P = {};
   for (const t of TX) {
     if (t.kind === 'transfer' || t.kind === 'savings') continue;
-    const k = plabel(t), p = P[k] = P[k] || { label: k, cat: t.cat, kind: t.kind, m: {}, n: {}, last: null, accts: new Set(), tx: [] };
+    // PPS is kept per category here, so a missed cover premium still shows next to the annuity payments; the top 10 adds them together
+    const sg = supMap().get(t), k = sg ? SUPP + sg.label + (sg.paid ? '' : '|' + t.cat) : plabel(t), p = P[k] = P[k] || { label: sg ? sg.label : k, f: sg ? SUPP + sg.label : k, fc: sg && !sg.paid ? t.cat : '', paid: !!(sg && sg.paid), cat: t.cat, kind: t.kind, m: {}, n: {}, last: null, accts: new Set(), tx: [] };
     p.m[t.m] = (p.m[t.m] || 0) + Math.abs(t.amt); p.n[t.m] = (p.n[t.m] || 0) + 1; p.last = t.d; p.accts.add(t.acct); p.tx.push(t); p.cat = t.cat;
   }
   const prev4 = M.slice(-5, -1), prev6 = M.slice(-7, -1), last12 = M.slice(-12);
@@ -4085,21 +4106,27 @@ function excBuild() {
     if (VARIES.test(p.cat)) continue;
     const hist = prev4.map(m => p.m[m] || 0).filter(v => v > 0); if (hist.length < 3) continue;
     const usual = med(hist); if (usual < 100) continue;
-    const cur = p.m[lm] || 0, rec = { label: p.label, cat: p.cat, usual, cur, last: p.last, months: hist.length, note: shortNote(p) };
+    const cur = p.m[lm] || 0, rec = { label: p.label, f: p.f, fc: p.fc, cat: p.cat, usual, cur, last: p.last, months: hist.length, note: shortNote(p) };
     if (p.kind === 'expense') { if (!cur) missE.push(rec); else if (cur > usual * 1.25 && cur - usual > 500) highE.push(rec); }
     if (p.kind === 'income') { if (!cur) missI.push(rec); else if (cur < usual * 0.8 && usual - cur > 500) lowI.push(rec); }
   }
   if (lm) for (const p of Object.values(P)) {
     if (p.kind !== 'expense') continue; const cur = p.m[lm] || 0;
-    if (cur >= 5000 && !prev6.some(m => p.m[m])) newBig.push({ label: p.label, cat: p.cat, cur, last: p.last, n: p.n[lm] || 0 });
+    if (cur >= 5000 && !prev6.some(m => p.m[m])) newBig.push({ label: p.label, f: p.f, fc: p.fc, cat: p.cat, cur, last: p.last, n: p.n[lm] || 0 });
   }
   const recent = new Set(M.slice(-2));
   for (const p of Object.values(P)) {
     const tx = p.tx.filter(t => recent.has(t.m) && Math.abs(t.amt) >= 200).sort((a, b) => a.d < b.d ? -1 : 1);
-    for (let i = 1; i < tx.length; i++) { const a = tx[i - 1], b = tx[i]; if (a.amt === b.amt && (new Date(b.d) - new Date(a.d)) / 864e5 <= 4) dups.push({ label: p.label, cat: p.cat, amt: Math.abs(b.amt), d1: a.d, d2: b.d, a1: a.acct, a2: b.acct }); }
+    for (let i = 1; i < tx.length; i++) { const a = tx[i - 1], b = tx[i]; if (a.amt === b.amt && (new Date(b.d) - new Date(a.d)) / 864e5 <= 4) dups.push({ label: p.label, f: p.f, fc: p.fc, cat: p.cat, amt: Math.abs(b.amt), d1: a.d, d2: b.d, a1: a.acct, a2: b.acct }); }
   }
   // top 10 suppliers over the last 12 months
-  const sup = Object.values(P).filter(p => p.kind === 'expense').map(p => ({ label: p.label, cat: p.cat, tot: last12.reduce((t, m) => t + (p.m[m] || 0), 0), n: last12.reduce((t, m) => t + (p.n[m] || 0), 0), last: p.last })).filter(x => x.tot > 0).sort((a, b) => b.tot - a.tot);
+  const supG = {}, l12 = new Set(last12);
+  for (const p of Object.values(P)) {
+    if (p.kind !== 'expense') continue;
+    for (const t of p.tx) { if (!l12.has(t.m)) continue; const g = supG[p.f] = supG[p.f] || { label: p.label, f: p.f, paid: p.paid, tot: 0, n: 0, cats: {} }; g.tot += Math.abs(t.amt); g.n++; g.cats[t.cat] = (g.cats[t.cat] || 0) + Math.abs(t.amt); }
+  }
+  const sup = Object.values(supG).filter(x => x.tot > 0).sort((a, b) => b.tot - a.tot);
+  sup.forEach((x, i) => { const c = Object.entries(x.cats).sort((a, b) => b[1] - a[1]); x.rank = i + 1; x.cat = c[0][0]; x.also = c.slice(1).map(([n, v]) => `${n} ${R0(v)}`).join(', '); });
   const expTot = sup.reduce((t, x) => t + x.tot, 0);
   // bank charges and interest paid
   const fees = Object.values(P).filter(p => p.kind === 'expense' && /bank charges/i.test(p.cat)).reduce((t, p) => t + last12.reduce((s, m) => s + (p.m[m] || 0), 0), 0);
@@ -4129,7 +4156,7 @@ function excBuild() {
   S('low', 'Cash earning little or no interest', avg ? `Compared with your average fixed-deposit rate of ${(avg * 100).toFixed(2)}% (tax-free deposits are left out: their lower rate is tax-free). "Interest missed" is roughly what a year at that rate would earn.` : 'Large balances that earn little or no interest.', low, { avg, total: low.reduce((t, x) => t + (x.lost || 0), 0) });
   S('newBig', 'New or once-off payments of R5 000 or more in ' + (lm ? monthLabel(lm) : '–'), 'Not paid to this payee in the 6 months before.', newBig.sort((a, b) => b.cur - a.cur));
   S('dups', 'Possible double payments', 'The same amount to the same payee within 4 days, in the last 2 months.', dups);
-  S('top', 'Top 10 suppliers (last 12 months)', `Your biggest payees over ${last12.length} months${fees ? `; bank charges and interest came to ${R0(fees)}` : ''}.`, sup.slice(0, 10), { expTot, months: last12.length });
+  S('top', 'Top 10 suppliers (last 12 months)', `Your biggest payees over ${last12.length} months. Betalings are added up per person or business, however they were sent, and all PPS payments are one line${fees ? `; bank charges and interest came to ${R0(fees)}` : ''}.`, sup.slice(0, 10), { expTot, months: last12.length, rest: sup.slice(10).filter(x => x.paid), from: last12[0] ? last12[0] + '-01' : '', to: lm ? mEnd(lm) : '' });
   S('stale', 'Statements to load', 'No statement for more than 40 days (bank) or 75 days (investments), so the figures above may be out of date.', stale);
   return out;
 }
@@ -4139,19 +4166,24 @@ function excView() {
   if (!E.sections.length) return '<p class="muted">Load your statements first: the exception report is worked out from them.</p>';
   const PCT = v => v == null ? '–' : (v * 100).toFixed(2) + '%';
   const DT = s => { if (!s) return '–'; const [y, m, d] = s.split('-'), mn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m - 1]; return d ? `${+d} ${mn} ${y}` : `${mn} ${y}`; };
-  const go = (label, txt) => `<button class="lnk2" data-excp="${esc(label)}" title="Show these transactions">${txt}</button>`;
+  const go = (r, txt, s) => `<button class="lnk2" data-excp="${esc(r.f)}" data-excc="${esc(r.fc || '')}"${s ? ` data-excf="${esc(s.from)}" data-exct="${esc(s.to)}"` : ''} title="Show these transactions">${txt}</button>`;
   const tab = (head, rows, foot) => `<div class="scroll"><table class="itab etab"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}${foot || ''}</tbody></table></div>`;
   const body = s => {
     if (!s.items.length) return '<p class="eok">✓ Nothing to look out for.</p>';
     const band = j => j % 2 ? ' class="band"' : '';
     switch (s.id) {
-      case 'missE': case 'missI': return tab(['Payee', 'Category', 'Usual a month', 'Last paid', ''], s.items.map((r, j) => `<tr${band(j)}><td><b>${esc(r.label)}</b>${r.note ? `<span class="sub">${esc(r.note)}</span>` : ''}</td><td>${esc(r.cat)}</td><td>${esc(R0(r.usual))}</td><td>${esc(DT(r.last))}</td><td>${go(r.label, 'Transactions')}</td></tr>`));
-      case 'highE': case 'lowI': return tab(['Payee', 'Category', 'Usual a month', 'This month', 'Difference', ''], s.items.map((r, j) => `<tr${band(j)}><td><b>${esc(r.label)}</b></td><td>${esc(r.cat)}</td><td>${esc(R0(r.usual))}</td><td>${esc(R0(r.cur))}</td><td class="${s.id === 'highE' ? 'neg' : 'neg'}">${esc(R0(r.cur - r.usual))}</td><td>${go(r.label, 'Transactions')}</td></tr>`));
+      case 'missE': case 'missI': return tab(['Payee', 'Category', 'Usual a month', 'Last paid', ''], s.items.map((r, j) => `<tr${band(j)}><td><b>${esc(r.label)}</b>${r.note ? `<span class="sub">${esc(r.note)}</span>` : ''}</td><td>${esc(r.cat)}</td><td>${esc(R0(r.usual))}</td><td>${esc(DT(r.last))}</td><td>${go(r, 'Transactions')}</td></tr>`));
+      case 'highE': case 'lowI': return tab(['Payee', 'Category', 'Usual a month', 'This month', 'Difference', ''], s.items.map((r, j) => `<tr${band(j)}><td><b>${esc(r.label)}</b></td><td>${esc(r.cat)}</td><td>${esc(R0(r.usual))}</td><td>${esc(R0(r.cur))}</td><td class="${s.id === 'highE' ? 'neg' : 'neg'}">${esc(R0(r.cur - r.usual))}</td><td>${go(r, 'Transactions')}</td></tr>`));
       case 'mat3': return tab(['Matures', 'Investor', 'Holding', 'Rate', 'Value incl. interest'], s.items.map((r, j) => `<tr${band(j)}><td class="${r.daysToMat <= 31 ? 'soonc' : ''}">${r.matApprox ? '≈ ' : ''}${esc(DT(r.maturity))}<span class="sub">${r.daysToMat < 0 ? 'matured ' + (-r.daysToMat) + ' days ago' : r.daysToMat + ' days'}</span></td><td>${esc(r.owner)}</td><td>${esc(r.inst)}<span class="sub">${esc(r.type)} · ${esc(r.acct)}</span></td><td>${esc(PCT(r.rate))}</td><td>${esc(R0(r.value))}</td></tr>`), `<tr class="tot"><td colspan="4">Total maturing in the next 3 months</td><td>${esc(R0(s.total))}</td></tr>`);
       case 'low': return tab(['Where', 'Balance', 'Rate', 'Interest missed a year'], s.items.map((r, j) => `<tr${band(j)}><td><b>${esc(r.what)}</b><span class="sub">${esc(r.sub)}</span></td><td>${esc(R0(r.bal))}</td><td>${r.rate == null ? 'not known' : esc(PCT(r.rate))}</td><td>${r.lost == null ? '–' : (r.rate == null ? 'up to ' : '') + esc(R0(r.lost))}</td></tr>`), `<tr class="tot"><td colspan="3">Total</td><td>${esc(R0(s.total))}</td></tr>`);
-      case 'newBig': return tab(['Payee', 'Category', 'Paid this month', 'Date', ''], s.items.map((r, j) => `<tr${band(j)}><td><b>${esc(r.label)}</b>${r.n > 1 ? `<span class="sub">${r.n} payments</span>` : ''}</td><td>${esc(r.cat)}</td><td>${esc(R0(r.cur))}</td><td>${esc(DT(r.last))}</td><td>${go(r.label, 'Transactions')}</td></tr>`));
-      case 'dups': return tab(['Payee', 'Amount', 'First', 'Second', ''], s.items.map((r, j) => `<tr${band(j)}><td><b>${esc(r.label)}</b><span class="sub">${esc(r.cat)}</span></td><td>${esc(RC(r.amt))}</td><td>${esc(DT(r.d1))}<span class="sub">${esc(r.a1)}</span></td><td>${esc(DT(r.d2))}<span class="sub">${esc(r.a2)}</span></td><td>${go(r.label, 'Transactions')}</td></tr>`));
-      case 'top': return tab(['Supplier', 'Category', 'Paid', 'Payments', 'Average a month', 'Share of spending'], s.items.map((r, j) => `<tr${band(j)}><td><b>${j + 1}. ${esc(r.label)}</b></td><td>${esc(r.cat)}</td><td>${esc(R0(r.tot))}</td><td>${r.n}</td><td>${esc(R0(r.tot / Math.max(1, s.months)))}</td><td>${s.expTot ? (r.tot / s.expTot * 100).toFixed(1) + '%' : '–'}</td></tr>`), `<tr class="tot"><td colspan="2">Top 10 together</td><td>${esc(R0(s.items.reduce((t, r) => t + r.tot, 0)))}</td><td></td><td></td><td>${s.expTot ? (s.items.reduce((t, r) => t + r.tot, 0) / s.expTot * 100).toFixed(1) + '%' : ''}</td></tr>`);
+      case 'newBig': return tab(['Payee', 'Category', 'Paid this month', 'Date', ''], s.items.map((r, j) => `<tr${band(j)}><td><b>${esc(r.label)}</b>${r.n > 1 ? `<span class="sub">${r.n} payments</span>` : ''}</td><td>${esc(r.cat)}</td><td>${esc(R0(r.cur))}</td><td>${esc(DT(r.last))}</td><td>${go(r, 'Transactions')}</td></tr>`));
+      case 'dups': return tab(['Payee', 'Amount', 'First', 'Second', ''], s.items.map((r, j) => `<tr${band(j)}><td><b>${esc(r.label)}</b><span class="sub">${esc(r.cat)}</span></td><td>${esc(RC(r.amt))}</td><td>${esc(DT(r.d1))}<span class="sub">${esc(r.a1)}</span></td><td>${esc(DT(r.d2))}<span class="sub">${esc(r.a2)}</span></td><td>${go(r, 'Transactions')}</td></tr>`));
+      case 'top': {
+        const H = ['Supplier', 'Category', 'Paid', 'Payments', 'Average a month', 'Share of spending', ''], sh = v => s.expTot ? (v / s.expTot * 100).toFixed(1) + '%' : '–', sum = l => l.reduce((t, r) => t + r.tot, 0);
+        const row = (r, j) => `<tr${band(j)}><td><b>${r.rank}. ${esc(r.label)}</b></td><td>${esc(r.cat)}${r.also ? `<span class="sub">also ${esc(r.also)}</span>` : ''}</td><td>${esc(R0(r.tot))}</td><td>${r.n}</td><td>${esc(R0(r.tot / Math.max(1, s.months)))}</td><td>${sh(r.tot)}</td><td>${go(r, 'Transactions', s)}</td></tr>`;
+        const foot = (t, l) => `<tr class="tot"><td colspan="2">${t}</td><td>${esc(R0(sum(l)))}</td><td></td><td></td><td>${sh(sum(l))}</td><td></td></tr>`;
+        return tab(H, s.items.map(row), foot('Top 10 together', s.items)) + (s.rest.length ? `<p class="note" style="margin:18px 0 6px"><b>Other Betalings below the top 10 (${s.rest.length})</b> · the number is the rank among all your suppliers, shops included</p>` + tab(H, s.rest.map(row), foot('Other Betalings together', s.rest)) : '');
+      }
       case 'stale': return tab(['Account', 'Kind', 'Latest statement', 'Days ago'], s.items.map((r, j) => `<tr${band(j)}><td><b>${esc(r.what)}</b></td><td>${esc(r.kind)}</td><td>${esc(DT(r.d))}</td><td>${r.age}</td></tr>`));
     }
     return '';
@@ -4161,7 +4193,7 @@ function excView() {
   return `<div class="ihead"><div><h2>Exceptions · things to look out for</h2><p class="note" style="margin:0">${n} item${n === 1 ? '' : 's'} to check${E.lm ? ` · latest complete month ${esc(monthLabel(E.lm))}` : ''} · worked out from the statements, investments and Net Worth figures you have loaded</p></div></div>
   <div class="ekpis">${kp}</div>` + E.sections.map(s => `<details class="esec" id="exc-${s.id}"${s.items.length || s.id === 'top' ? ' open' : ''}><summary><span class="pm" aria-hidden="true"></span>${esc(s.title)} <span class="ecnt${s.items.length && s.id !== 'top' ? ' on' : ''}">${s.id === 'top' ? s.items.length : s.items.length || '✓'}</span></summary><p class="note">${esc(s.why)}</p>${body(s)}</details>`).join('');
 }
-document.addEventListener('click', e => { const exl = e.target.closest && e.target.closest('[data-excp]'); if (!exl) return; filt = { q: '', m: '', c: '', p: exl.dataset.excp }; tab = 'tx'; renderView(); scrollTo(0, 0); });
+document.addEventListener('click', e => { const exl = e.target.closest && e.target.closest('[data-excp]'); if (!exl) return; { const d = exl.dataset; filt = { q: '', m: '', c: d.excc || '', p: d.excp, from: d.excf || '', to: d.exct || '' }; } tab = 'tx'; renderView(); scrollTo(0, 0); });
 function renderView() {
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === tab)); menuSync();
   $('#pbtns').hidden = !SUM.months.length && !(INV && INV.rows.length) && !(RET && RET.rows.length) && !RISK && !LIAB && !BS; psel = psel.filter(canPrint); document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('psel', psel.includes(b.dataset.t)));
