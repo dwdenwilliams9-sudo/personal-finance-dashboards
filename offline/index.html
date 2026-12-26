@@ -697,7 +697,7 @@ details.esec .pm::before{content:'+';display:inline-grid;place-items:center;widt
 <h3>Statements it can read</h3>
 <ul>
 <li><b>Bank:</b> FNB, Nedbank and Standard Bank accounts, and FNB credit cards (PDF). Statements from other banks are read when their running balances add up.</li>
-<li><b>Investments:</b> Nedbank (fixed deposits, tax-free, Justsave), Nedgroup Investments, Standard Bank fixed deposits, and the Cash Investments Summary workbook.</li>
+<li><b>Investments:</b> Nedbank (fixed deposits, tax-free, Justsave), Nedgroup Investments, Standard Bank fixed deposits, the Cash Investments Summary workbook, and FNB Share Investor: the quarterly statement (PDF), plus the <b>Cash Transaction History</b> and <b>Order History</b> downloads (CSV or PDF) for the days since that statement.</li>
 <li><b>Retirement:</b> Sentinel, PPS, Sanlam, Old Mutual, Liberty and Momentum Wealth.</li>
 <li><b>Death &amp; disability cover:</b> OUTsurance Life policy schedules, a broker's portfolio summary, employer group-risk certificates, short-term policy schedules, or your own cover list as CSV.</li>
 <li><b>Loans:</b> Nedbank home loan statements; FNB credit cards come from the bank statements.</li>
@@ -1499,6 +1499,14 @@ async function buildWorkbook(ExcelJS, tx, status, inv, ret, risk, liab, bs, bsOp
     X.eachRow(row => row.eachCell(c => { if (!c.font || !c.font.name) c.font = { ...font, ...(c.font || {}) }; }));
     X.pageSetup = { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.315, right: 0.315, top: 0.354, bottom: 0.354, header: 0.315, footer: 0.315 }, printTitlesRow: '5:5', printArea: `A1:${col(NC)}${r}` }; X.headerFooter = footer;
   }
+  for (const s of (inv && inv.shares) || []) { if (!s.cash && !s.orders) continue; // FNB share downloads: cash transactions and orders
+    const X = wb.addWorksheet('Share transactions' + (inv.shares.filter(x => x.cash || x.orders).length > 1 ? ' ' + s.acct.slice(-4) : ''), { views: [{ zoomScale: 90 }] }), RF = '"R"#,##0.00;[Red]\\-"R"#,##0.00;"–"'; [13, 62, 17, 17, 17, 17].forEach((w, i) => X.getColumn(i + 1).width = w);
+    const D = v => new Date(v + 'T00:00:00Z'), put = (vals, o = {}) => { const row = X.addRow(vals); row.eachCell((c, i) => { c.font = { ...font, bold: !!o.head, color: { argb: o.head ? 'FFFFFFFF' : 'FF000000' } }; if (o.head) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: navy } }; if (c.value instanceof Date) { c.numFmt = 'dd mmm yyyy'; c.alignment = { horizontal: 'left' }; } else if (typeof c.value === 'number' || (o.head && i > 2)) { c.alignment = { horizontal: 'right' }; c.numFmt = o.fmt || RF; } }); return row; };
+    X.addRow([`FNB Share Investor ${s.acct}`]).getCell(1).font = { name: 'Arial', size: 14, bold: true, color: { argb: navy } }; X.addRow([]);
+    if (s.cash) { put(['Date', 'Cash transaction', 'Reference', 'Amount', 'Balance'], { head: true }); [...s.cash.tx, ...(s.gap ? [s.gap] : [])].forEach(t => put([D(t.d), t.desc, t.ref || '', t.amt, t.b])); X.addRow([]); }
+    if (s.orders) { put(['Order date', 'Share', 'Order', 'Status', 'Quantity', 'Order number'], { head: true }); s.orders.orders.forEach(o => put([D(o.d), o.code + ' – ' + titleShare(o.name), o.ins, o.status, o.qty, o.no], { fmt: '#,##0' })); }
+    X.pageSetup = { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.315, right: 0.315, top: 0.354, bottom: 0.354, header: 0.315, footer: 0.315 } };
+  }
   return wb;
 }
 
@@ -2034,14 +2042,121 @@ function parseSentinel(rows) {
 }
 if (typeof module !== 'undefined') module.exports = { parseInvestmentPdf, parseInvestSummary, parseSentinel };
 
+// ---- FNB Share Investor downloads, CSV or PDF: "Cash Transaction History" and "Order History" (the movements since the last quarterly statement)
+const shDate = s => { const t = String(s || '').replace(/"/g, '').trim(); let m = t.match(/^(\d{1,2})[ -]([A-Za-z]{3})[a-z]*[ -](\d{4})(?:\s+\d{1,2}:\d{2}.*)?$/); if (m) { const k = MON[m[2].toLowerCase()]; return k ? `${m[3]}-${String(k).padStart(2, '0')}-${m[1].padStart(2, '0')}` : null; } m = t.match(/^(\d{4})[\/-](\d{2})[\/-](\d{2})(?:[ T].*)?$/); if (m) return `${m[1]}-${m[2]}-${m[3]}`; m = t.match(/^(\d{2})[\/-](\d{2})[\/-](\d{4})(?:\s.*)?$/); return m ? `${m[3]}-${m[2]}-${m[1]}` : null; };
+const shNum = s => { let t = String(s == null ? '' : s).replace(/"/g, '').trim(); const neg = /^\(.*\)$/.test(t) || /-/.test(t) || /\bDr$/i.test(t); t = t.replace(/[R\s\u00a0()+-]|ZAR|[CD]r$/gi, ''); if (/,\d{1,2}$/.test(t) && !/\./.test(t)) t = t.replace(/,(?=\d{1,2}$)/, '.'); t = t.replace(/,/g, ''); if (!/^\d+(\.\d*)?$|^\.\d+$/.test(t)) return null; const n = parseFloat(t); return neg ? -n : n; };
+const SH_MONEY = /^\(?[-+]?\s*(?:R|ZAR)?\s*[-+]?\s*\d[\d, ]*\.\d{2}\)?$/i;
+function shStatus(o) { return /settled|executed|filled|complete/i.test(o.status) && !/part|not |un|reject|cancel/i.test(o.status); }
+function shFileDate(name) { const m = String(name || '').match(/(?:^|\D)(\d{1,2})[-_. ](\d{1,2})[-_. ](20\d{2})(?:\D|$)/); if (m && +m[2] <= 12 && +m[1] <= 31) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; const n = String(name || '').match(/(?:^|\D)(20\d{2})[-_. ]?(\d{2})[-_. ]?(\d{2})(?:\D|$)/); return n && +n[2] >= 1 && +n[2] <= 12 && +n[3] <= 31 ? `${n[1]}-${n[2]}-${n[3]}` : null; }
+// builds the document for one download; "acct" may be missing in a CSV
+function shareDoc(kind, acct, list, fileName) {
+  if (!list.length) throw new Error('no transactions were found in this FNB Share Investor download.');
+  if (kind === 'share-cash') {
+    if (list[0].d < list[list.length - 1].d) list.reverse(); // newest first, as the bank lists them
+    return shareFinish({ kind, acct, file: fileName, items: [], tx: list });
+  }
+  list.sort((a, b) => b.d.localeCompare(a.d) || String(b.no).localeCompare(String(a.no), undefined, { numeric: true }));
+  return shareFinish({ kind, acct, file: fileName, items: [], orders: list, asOf: shFileDate(fileName) });
+}
+function shareFinish(d) {
+  const L = d.tx || d.orders; d.key = (d.kind === 'share-cash' ? 'SHC-' : 'SHO-') + (d.acct || '');
+  d.date = L[0].d; d.from = L[L.length - 1].d;
+  if (d.tx) { // each balance must follow from the one before it
+    let bad = 0; for (let i = 0; i < L.length - 1; i++) { const a = L[i], p = L[i + 1]; if (a.b == null || p.b == null) { bad++; continue; } const x = r2(a.b - p.b - a.amt); if (Math.abs(x) > 0.011 && Math.abs(Math.abs(x) - Math.abs(a.fee || 0)) > 0.011) bad++; }
+    d.closing = L[0].b; d.opening = L[L.length - 1].b == null ? null : r2(L[L.length - 1].b - L[L.length - 1].amt); d.check = { ok: !bad && d.closing != null, bad };
+  } else { if (!d.asOf || d.asOf < d.date) d.asOf = d.date; d.check = { ok: L.every(o => o.qty != null && o.code) }; }
+  return d;
+}
+function shareCsvRows(text) {
+  const L = String(text).replace(/^\uFEFF/, '').split(/\r?\n/), h = L.find(l => /effective date|order (date|number|status)|instrument/i.test(l)) || '', sep = [',', ';', '\t'].sort((a, b) => h.split(b).length - h.split(a).length)[0];
+  return L.map(l => { const o = []; let c = '', q = false; for (let i = 0; i < l.length; i++) { const x = l[i]; if (x === '"') { if (q && l[i + 1] === '"') { c += '"'; i++; } else q = !q; } else if (x === sep && !q) { o.push(c.trim()); c = ''; } else c += x; } o.push(c.trim()); return o; });
+}
+function parseShareCsv(text, fileName) { // null when it is another kind of CSV
+  const R = shareCsvRows(text), has = (r, re) => r.findIndex(c => re.test(c));
+  let hi = R.findIndex(r => has(r, /effective date|transaction date|^date$/i) >= 0 && has(r, /transaction amount/i) >= 0 && has(r, /balance/i) >= 0), kind = 'share-cash';
+  if (hi < 0) { hi = R.findIndex(r => has(r, /instrument|share code/i) >= 0 && has(r, /quantity|^qty/i) >= 0 && has(r, /order|instruction|status/i) >= 0); kind = 'share-orders'; }
+  if (hi < 0) return null;
+  const H = R[hi], at = re => has(H, re), head = R.slice(0, hi).map(r => r.join(' ')).join('\n');
+  const acct = (head.match(/Account\s*(?:Number|No)?\.?[\s:,]*(\d{8,})/i) || [])[1] || '', g = (r, i) => i < 0 ? '' : r[i] || '', out = [];
+  if (kind === 'share-cash') {
+    const c = { d: at(/date/i), t: at(/description|narrative/i), r: at(/reference/i), f: at(/fee/i), a: at(/transaction amount/i), b: at(/balance/i) };
+    for (const r of R.slice(hi + 1)) { const d = shDate(g(r, c.d)), amt = shNum(g(r, c.a)); if (!d || amt == null) continue; out.push({ d, desc: g(r, c.t).replace(/\s+/g, ' '), ref: g(r, c.r).replace(/\s+/g, ' '), fee: shNum(g(r, c.f)) || 0, amt, b: shNum(g(r, c.b)) }); }
+  } else {
+    const c = { d: at(/date/i), no: at(/order (number|no)/i), code: at(/code/i), name: H.findIndex(x => /name/i.test(x) && !/code/i.test(x)), type: at(/type/i), ins: at(/instruction|^side$|buy/i), st: at(/status/i), q: at(/quantity|^qty/i), p: at(/price/i) }; if (c.code < 0) c.code = at(/instrument/i);
+    for (const r of R.slice(hi + 1)) { const d = shDate(g(r, c.d)); if (!d) continue; const cn = g(r, c.code), m = cn.match(/^([A-Z0-9]{2,8})\b[\s\/-]*(.*)$/) || [, cn, '']; out.push({ d, no: g(r, c.no), code: m[1], name: g(r, c.name) || m[2], type: g(r, c.type), ins: g(r, c.ins), status: g(r, c.st), qty: shNum(g(r, c.q)), ...(shNum(g(r, c.p)) ? { price: shNum(g(r, c.p)) } : {}) }); }
+  }
+  return shareDoc(kind, acct, out, fileName);
+}
+function parseSharePdf(lines, fileName) { // null when it is another kind of PDF
+  const all = lines.map(l => l.map(s => s.s).join(' ')).join('\n'), cash = /Cash Transaction History/i.test(all) && /Effective Date/i.test(all), ord = !cash && /Order History/i.test(all) && /Instrument Code/i.test(all);
+  if (!cash && !ord) return null;
+  const acct = (all.match(/Account Number[\s:]*(\d{8,})/i) || [])[1] || '', out = []; let c = null;
+  if (cash) {
+    for (const L of lines) {
+      const d = L.length && shDate(L[0].s);
+      if (d) { const m = L.slice(1).filter(x => SH_MONEY.test(x.s)).map(x => shNum(x.s)), t = L.slice(1).filter(x => !SH_MONEY.test(x.s)).map(x => x.s); if (!m.length) { c = null; continue; } c = { d, desc: t[0] || '', ref: t.slice(1).join(' '), fee: m.length > 1 ? m[0] : 0, amt: m.length > 1 ? m[1] : m[0], b: m.length > 2 ? m[2] : null }; out.push(c); }
+      else if (c && c.b == null && L.length === 1 && SH_MONEY.test(L[0].s)) c.b = shNum(L[0].s); // the balance is printed on the line below, sometimes on the next page
+      else if (c && c.b == null && !L.some(x => SH_MONEY.test(x.s)) && !/^(Effective Date|Page\b)/i.test(L[0].s)) c.desc += ' ' + L.map(x => x.s).join(' ');
+    }
+  } else {
+    for (const L of lines) {
+      const t = L.map(x => x.s).join(' ').trim(), d = L.length === 1 && shDate(t); if (d) { c = { d, no: '', code: '', name: '', type: '', ins: '', status: '', qty: null }; out.push(c); continue; }
+      if (!c) continue; const m = t.match(/^([A-Z0-9]{2,8})\s+((?:Buy|Sell)\b.*?)\s+(\w+(?: \w+)?)\s+([\d, ]+\.?\d*)$/i);
+      if (/^\d{6,}$/.test(t)) c.no = t; else if (m && !c.code) { const s = L.map(x => x.s); Object.assign(c, s.length >= 4 ? { code: s[0], ins: s[1], status: s[2], qty: shNum(s[3]) } : { code: m[1], ins: m[2], status: m[3], qty: shNum(m[4]) }); }
+      else if (!c.code) c.type = (c.type + ' ' + t).trim(); else if (!c.no) c.name = (c.name + ' ' + t).trim();
+    }
+  }
+  return shareDoc(cash ? 'share-cash' : 'share-orders', acct, out.filter(x => cash || x.code), fileName);
+}
+// one entry per share account: a later download adds to the earlier one, nothing is counted twice
+function mergeShareDoc(d, old) {
+  if (!old) return d; const [a, b] = d.date >= old.date ? [d, old] : [old, d];
+  if (d.kind === 'share-cash') { const k = t => [t.d, t.amt, t.b].join('|'), seen = new Set(a.tx.map(k)); d = shareFinish({ ...d, tx: [...a.tx, ...b.tx.filter(t => !seen.has(k(t)))].map((t, i) => [t, i]).sort((x, y) => y[0].d.localeCompare(x[0].d) || x[1] - y[1]).map(x => x[0]) }); return d; }
+  const by = {}; const id = o => o.no || [o.d, o.code, o.ins, o.qty].join('|'); [...old.orders, ...d.orders].forEach(o => by[id(o)] = o);
+  return shareFinish({ ...d, asOf: [d.asOf, old.asOf].filter(Boolean).sort().pop(), orders: Object.values(by).sort((x, y) => y.d.localeCompare(x.d) || String(y.no).localeCompare(String(x.no), undefined, { numeric: true })) });
+}
+const shKind = t => /DIV TAX|DIVIDEND TAX/i.test(t.desc) ? 'tax' : /\bDIV\b|DIVIDEND|\bREIT\b|INTEREST/i.test(t.desc) && t.amt > 0 ? 'div' : /PORT COSTS/i.test(t.desc) ? 'cost' : /FEE|S\/CHARGES/i.test(t.desc) ? 'fee' : 'move';
+// money between the last statement and the first line of the download: normally one line FNB cut off at the bottom
+function shareGap(C, st) {
+  if (!C || !st || !st.date || C.opening == null || st.date > C.from) return null; const cash = st.items.find(x => x.type === 'Cash in share account'), g = r2(C.opening - (cash ? cash.balance : 0)); if (Math.abs(g) < 0.02) return null;
+  const f = C.tx[C.tx.length - 1], p = (f.desc.match(/@\s*([\d.]+)\s*%/) || [])[1], code = (f.desc.match(/^([A-Z0-9]{2,8})\b/) || [])[1];
+  if (shKind(f) === 'tax' && p && Math.abs(g * p / 100 + f.amt) < 0.02) return { d: f.d, desc: `${code} CASH DIVIDEND (missing from the download; worked out from the balance and its ${+p}% tax)`, amt: g, b: C.opening, div: true, derived: true };
+  return { d: f.d, desc: `Movement between the statement of ${st.date} and the first line of the download`, amt: g, b: C.opening, derived: true };
+}
+// the statement rolled forward with the cash and order downloads, as at one date
+function shareRoll(st, C, O, asAt) {
+  const items = st.items.map(x => ({ ...x })), acct = String(st.key).replace(/^SHR-/, ''), src = st.items[0] || {};
+  const R = { ...st, items };
+  if (O) {
+    const od = O.orders.filter(o => shStatus(o) && o.qty && o.d <= asAt), after = od.filter(o => o.d > (st.date || '')).reverse(); R.unpriced = [];
+    for (const it of items) if (it.qty != null) { const n = od.filter(o => o.code === it.acct && o.d <= st.date).reduce((t, o) => t + (/sell/i.test(o.ins) ? -o.qty : o.qty), 0); it.ordQty = n; if (O.asOf > st.date) it.confirmed = O.asOf < asAt ? O.asOf : asAt; }
+    for (const o of after) {
+      let it = items.find(x => x.qty != null && x.acct === o.code); const sell = /sell/i.test(o.ins);
+      if (!it) { if (sell || !o.price) { R.unpriced.push(o); continue; } it = { id: `SHR-${acct}-${o.code}`, kind: 'share', owner: src.owner || '', inst: 'FNB Share Investor', type: /etf|fund|satrix/i.test(o.type + o.name) ? 'Exchange-traded fund' : 'Listed share', product: titleShare(o.name || o.code), acct: o.code, isin: '', shareAcct: acct, qty: 0, avgCost: 0, price: o.price, contrib: 0, balance: 0, accrued: 0, accruedKind: 'growth', rate: null, asAt: o.d, src: 'FNB Share Investor order history' }; items.push(it); }
+      if (sell) { const q = Math.min(o.qty, it.qty); it.contrib = r2(it.contrib * (it.qty ? 1 - q / it.qty : 0)); it.qty -= q; } else { it.contrib = r2(it.contrib + o.qty * (o.price || it.price)); it.qty += o.qty; if (!o.price) it.costEst = true; }
+      it.avgCost = it.qty ? it.contrib / it.qty : 0; it.balance = r2(it.qty * it.price); it.accrued = r2(it.balance - it.contrib); it.rolled = true;
+    }
+    R.items = items.filter(x => x.qty == null || x.qty > 0);
+  }
+  if (C) {
+    const tx = C.tx.find(t => t.d <= asAt && t.b != null);
+    if (tx && tx.d >= (st.date || '')) { let c = R.items.find(x => x.type === 'Cash in share account'); if (!c) { c = { id: `SHR-${acct}-CASH`, kind: 'share', owner: src.owner || '', inst: 'FNB Share Investor', type: 'Cash in share account', product: 'Share account cash balance', acct, accrued: 0, accruedKind: 'statement', rate: null }; R.items.push(c); } Object.assign(c, { balance: tx.b, asAt: asAt <= C.date ? asAt : tx.d, exact: true, src: 'FNB cash transaction history' }); }
+  }
+  return R;
+}
+const titleShare = s => String(s).toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase());
+if (typeof module !== 'undefined') module.exports = { parseShareCsv, parseSharePdf, mergeShareDoc, shareRoll, shareGap };
+
 // Combine investment statements + summary workbook + Sentinel into one register
 function buildInvestments(invDocs, todayISO) {
   const today = new Date((todayISO || new Date().toISOString().slice(0, 10)) + 'T00:00:00Z');
-  const stmts = invDocs.filter(d => d.kind && d.kind !== 'summary' && d.kind !== 'sentinel' && !/^ret-|^risk-|^liab-|^bs-/.test(d.kind));
+  const stmts = invDocs.filter(d => d.kind && d.kind !== 'summary' && d.kind !== 'sentinel' && !/^ret-|^risk-|^liab-|^bs-|^share-/.test(d.kind));
   const summary = invDocs.find(d => d.kind === 'summary');
   // latest statement per key (investor / account); keep the previous one for comparison
   const byKey = {};
   for (const s of stmts) (byKey[s.key] = byKey[s.key] || []).push(s);
+  const shC = {}, shO = {}; invDocs.forEach(d => { if (d.kind === 'share-cash') shC[d.acct] = d; if (d.kind === 'share-orders') shO[d.acct] = d; });
+  for (const a of Object.keys({ ...shC, ...shO })) if (!byKey['SHR-' + a]) byKey['SHR-' + a] = [{ kind: 'shares', key: 'SHR-' + a, date: '', items: [] }]; // no statement loaded yet
   const rows = [];
   const sumBy = {}; if (summary) for (const it of summary.items) sumBy[String(it.acct).replace(/\s/g, '')] = it;
   const days = (a, b) => Math.round((b - a) / 864e5);
@@ -2049,8 +2164,8 @@ function buildInvestments(invDocs, todayISO) {
   const addMonths = (ym, k) => { const [y, m] = ym.split('-').map(Number); const d = new Date(Date.UTC(y, m - 1 + k, 1)); return d.toISOString().slice(0, 7); };
   const seen = new Set(), shareDocs = [];
   for (const key of Object.keys(byKey)) {
-    const list = byKey[key].sort((a, b) => (a.date || '') < (b.date || '') ? -1 : 1), cur = list[list.length - 1], prev = list.length > 1 ? list[list.length - 2] : null;
-    if (cur.kind === 'shares') { let dv = 0, dt2 = 0; list.filter(d => d.date && d.date.slice(0, 4) === cur.date.slice(0, 4)).forEach(d => { dv += d.dividends || 0; dt2 += d.divTax || 0; }); shareDocs.push({ acct: cur.key.replace(/^SHR-/, ''), asAt: cur.date, from: cur.from, dividends: cur.dividends || 0, divTax: cur.divTax || 0, ytdDiv: dv, ytdTax: dt2, year: cur.date.slice(0, 4) }); }
+    const list = byKey[key].sort((a, b) => (a.date || '') < (b.date || '') ? -1 : 1), prev = list.length > 1 ? list[list.length - 2] : null; let cur = list[list.length - 1];
+    if (cur.kind === 'shares') { const a0 = cur.key.replace(/^SHR-/, ''), C0 = shC[a0], O0 = shO[a0], S0 = cur, asAt0 = todayISO || new Date().toISOString().slice(0, 10); if (C0 || O0) cur = shareRoll(S0, C0, O0, asAt0); let dv = 0, dt2 = 0; list.filter(d => d.date && d.date.slice(0, 4) === cur.date.slice(0, 4)).forEach(d => { dv += d.dividends || 0; dt2 += d.divTax || 0; }); shareDocs.push({ acct: cur.key.replace(/^SHR-/, ''), asAt: cur.date, from: cur.from, dividends: cur.dividends || 0, divTax: cur.divTax || 0, ytdDiv: dv, ytdTax: dt2, year: cur.date.slice(0, 4), ...(C0 || O0 ? { cash: C0, orders: O0, gap: shareGap(C0, S0), unpriced: cur.unpriced || [], after: O0 ? O0.orders.filter(o => shStatus(o) && o.d > S0.date).length - (cur.unpriced || []).length : 0 } : {}) }); const sd = shareDocs[shareDocs.length - 1]; if (C0) sd.since = [...C0.tx.filter(t => t.d > S0.date).map(t => ({ d: t.d, amt: t.amt, k: shKind(t) })), ...(sd.gap ? [{ d: sd.gap.d, amt: sd.gap.amt, k: sd.gap.div ? 'div' : 'move' }] : [])]; }
     for (const it of cur.items) {
       const r = { ...it }; seen.add(r.acct.replace(/\s/g, ''));
       const sm = sumBy[r.acct.replace(/\s/g, '')];
@@ -2126,7 +2241,7 @@ function invView(INV, opts) {
   const SH = INV.shares && INV.shares[0];
   const rowHtml = (r, j) => {
     if (r.kind === 'share') {
-      const tip = [r.product + (r.isin ? ' · ' + r.isin : ''), r.qty != null ? `${r.qty.toLocaleString('en-ZA')} units · average cost ${RC(r.avgCost)} · price ${RC(r.price)}` : 'Uninvested cash in share account ' + r.acct, r.prevDate ? `Previous statement ${MY(r.prevDate)}: ${R0(r.prevBal)}` : '', r.src].filter(Boolean).join('\n');
+      const tip = [r.product + (r.isin ? ' · ' + r.isin : ''), r.qty != null ? `${r.qty.toLocaleString('en-ZA')} units · average cost ${RC(r.avgCost)} · price ${RC(r.price)}` : 'Uninvested cash in share account ' + r.acct, r.prevDate ? `Previous statement ${MY(r.prevDate)}: ${R0(r.prevBal)}` : '', r.confirmed ? `Number of shares updated to ${MY(r.confirmed)} with the FNB order history; price of ${MY(r.asAt)}` : '', r.costEst ? 'Cost of the latest buy estimated at the statement price' : '', r.src].filter(Boolean).join('\n');
       const g = r.accrued || 0;
       return `<tr${j % 2 ? ' class="band"' : ''}><td data-tip="${esc(tip)}"><b>${esc(r.product)}</b><span class="sub">${esc(r.type)}</span></td><td>${esc(r.acct)}${r.qty != null ? `<span class="sub">${esc(r.qty.toLocaleString('en-ZA'))} @ ${esc(RC(r.price))}</span>` : ''}</td><td>–</td><td>–</td><td>–</td><td>${esc(R0(r.capital))}</td><td class="${g < 0 ? 'neg' : ''}">${r.qty != null ? esc(R0(g)) + ' <span class="tag ' + (g < 0 ? 'loss' : 'gr') + '" data-tip="Market value less total cost (unrealised gain or loss)">' + (g < 0 ? 'loss' : 'gain') + '</span>' : '–'}</td><td class="tc">${esc(R0(r.value))}</td><td>–</td><td>${esc(MY(r.asAt))}</td></tr>`;
     }
@@ -2156,14 +2271,32 @@ function invView(INV, opts) {
   const il = Object.entries(inst).sort((a, b) => b[1] - a[1]), mx = Math.max(1, ...il.map(x => x[1]));
   const split = il.map(([k, v], i) => `<div class="gbar" data-tip="${esc(`${k}\n${RC(v)}\n${(v / T.value * 100).toFixed(1)}% of value`)}"><span>${esc(k)}</span><div class="t"><i style="width:${(v / mx * 100).toFixed(1)}%;background:${['#0a2540', '#4fa3d9', '#ff5c8a', '#f4a259', '#5b8e7d'][i % 5]}"></i></div><b>${esc(R0(v))} <span class="muted" style="font-weight:400">${(v / T.value * 100).toFixed(0)}%</span></b></div>`).join('');
   const sent = '';
+  // FNB share account: what happened since the last quarterly statement, from the cash and order downloads
+  const shareHtml = (INV.shares || []).filter(s => (s.cash || s.orders) && rows.some(r => r.kind === 'share' && (r.shareAcct || r.acct) === s.acct)).map(s => {
+    const C = s.cash, O = s.orders, tot = f => (s.since || []).filter(f).reduce((t, x) => t + x.amt, 0), div = tot(t => t.k === 'div'), tax = tot(t => t.k === 'tax'), cost = tot(t => t.k === 'cost'), mv = tot(t => t.k === 'move' || t.k === 'fee'), run = {}, hold = new Map();
+    if (O) O.orders.slice().reverse().forEach(o => { if (shStatus(o)) run[o.code] = (run[o.code] || 0) + (/sell/i.test(o.ins) ? -o.qty : o.qty); hold.set(o, run[o.code] || 0); });
+    const Q = v => v == null ? '–' : v.toLocaleString('en-ZA'), diff = rows.filter(r => r.kind === 'share' && r.shareAcct === s.acct && r.ordQty != null && !r.rolled && Math.abs(r.ordQty - r.qty) > 0.001);
+    let h = `<h2 style="margin-top:28px">FNB Share Investor ${esc(s.acct)}: transactions${s.asAt ? ' since the ' + esc(MY(s.asAt)) + ' statement' : ''}</h2><div class="ikpis">`;
+    if (C) h += kpi('Dividends and interest', R0(div), 'before tax') + kpi('Dividend tax', R0(tax), 'withheld by the bank') + kpi('Net dividends', R0(div + tax + cost), 'after tax and fund costs') + kpi('Paid in, out and fees', R0(mv), 'net') + kpi('Cash in share account', R0(C.closing), 'on ' + MY(C.date));
+    if (O && !C) h += kpi('Last order', MY(O.date), esc(O.orders[0].code + ' ' + O.orders[0].ins + ' ' + Q(O.orders[0].qty)));
+    h += '</div>';
+    if (s.gap) h += `<p class="note"><b>${esc(RC(s.gap.amt))}</b> on ${esc(MY(s.gap.d))} is not on the download: ${esc(s.gap.desc)}.</p>`;
+    if (C && !C.check.ok) h += '<p class="note bad">⚠ The balances on the cash download do not follow on from each other. Download it again to check.</p>';
+    if (O && !s.asAt) h += `<p class="note"><b>Held per the settled orders:</b> ${Object.entries(run).filter(([, q]) => q).map(([c, q]) => `${esc(c)} ${Q(q)}`).join(' · ') || 'no shares'}. Load the latest FNB Share Investor quarterly statement (PDF) to bring in their value.</p>`;
+    else if (O) h += diff.length ? `<p class="note bad">⚠ ${diff.map(r => `${esc(r.acct)}: ${Q(r.qty)} on the statement, ${Q(r.ordQty)} per the orders`).join('; ')}.</p>` : `<p class="note">✓ The settled orders agree to the number of shares on the statement${(s.after || 0) ? `; ${s.after} order${s.after === 1 ? '' : 's'} since then ${s.after === 1 ? 'is' : 'are'} included at the last statement price` : ', with no orders settled since'}. Orders listed to ${esc(MY(O.asOf))}.</p>`;
+    if (s.asAt && (s.unpriced || []).length) h += `<p class="note bad">⚠ Not in the value yet, because no price is known: ${s.unpriced.map(o => esc(`${o.code} ${o.ins} ${Q(o.qty)} on ${MY(o.d)}`)).join('; ')}. The next quarterly statement adds it.</p>`;
+    if (C) { const list = s.gap ? [...C.tx, s.gap] : C.tx; h += `<details class="inotes" style="margin-top:10px" open><summary>Cash transactions (${C.tx.length}) · ${esc(MY(C.from))} to ${esc(MY(C.date))}</summary><div class="scroll"><table class="itab"><thead><tr><th>Date</th><th style="text-align:left">Description</th><th>Amount</th><th>Balance</th></tr></thead><tbody>${list.map((t, j) => `<tr${j % 2 ? ' class="band"' : ''}><td>${esc(MY(t.d))}</td><td style="text-align:left">${esc(t.desc)}${t.ref ? `<span class="sub">${esc(t.ref)}</span>` : ''}${t.derived ? ' <span class="tag est">worked out</span>' : ''}</td><td class="${t.amt < 0 ? 'neg' : ''}">${esc(RC(t.amt))}</td><td>${t.b == null ? '–' : esc(RC(t.b))}</td></tr>`).join('')}</tbody></table></div></details>`; }
+    if (O) h += `<details class="inotes" style="margin-top:10px"><summary>Orders (${O.orders.length}) · ${esc(MY(O.from))} to ${esc(MY(O.date))} (last order)</summary><div class="scroll"><table class="itab"><thead><tr><th>Date</th><th style="text-align:left">Share</th><th>Order</th><th>Status</th><th>Quantity</th><th>Held after</th></tr></thead><tbody>${O.orders.map((o, j) => `<tr class="${j % 2 ? 'band' : ''}${shStatus(o) ? '' : ' muted'}"><td>${esc(MY(o.d))}</td><td style="text-align:left"><b>${esc(o.code)}</b><span class="sub">${esc(titleShare(o.name))}</span></td><td>${esc(o.ins)}</td><td>${esc(o.status)}</td><td>${Q(o.qty)}</td><td>${shStatus(o) ? Q(hold.get(o)) : '–'}</td></tr>`).join('')}</tbody></table></div></details>`;
+    return h;
+  }).join('');
   const notes = `<details class="inotes"><summary>How these figures are worked out</summary><ul>
     <li><b>Nedbank:</b> balance, rate, opening and maturity dates and interest due come straight from the latest statement of each investor number. Deposits missing from the latest statement have closed and are left out.</li>
     <li><b>Standard Bank:</b> the statements show only the balance, so the rate and dates come from your Cash Investments Summary (marked <sup>s</sup> and ≈), and interest accrued is an estimate: capital × rate × days since opening ÷ 365.</li>
     <li><b>Nedgroup Investments:</b> market-linked, so it has no interest rate; "interest accrued" is the investment growth on the statement and capital is total contributions.</li>
     <li><b>Cash Connection:</b> from your summary workbook. Interest is paid out monthly, so it is not added to the value.</li>
-    <li><b>Shares (FNB Share Investor):</b> market value at the last price on the quarterly statement; capital is the total cost, and growth is the unrealised gain or loss. The cash left in the share account is included. Dividends are shown on the shares total row.</li>
+    <li><b>Shares (FNB Share Investor):</b> market value at the last price on the quarterly statement; capital is the total cost, and growth is the unrealised gain or loss. The cash left in the share account is included. Dividends are shown on the shares total row. Between statements, load FNB's Cash Transaction History and Order History (CSV or PDF): they update the cash and the number of shares, while the price stays that of the last statement.</li>
     <li><b>Value incl. interest</b> = capital + interest accrued (market value for unit trusts).</li></ul></details>`;
-  return head + table + `<div class="icols"><div><h2>Maturing in the next 12 months${mats.length ? ` <span class="muted" style="font-weight:400">· ${esc(R0(mtot(mats)))}</span>` : ''}</h2>${matList}</div><div><h2>Value by institution</h2>${split}</div></div>` + sent + notes;
+  return head + table + `<div class="icols"><div><h2>Maturing in the next 12 months${mats.length ? ` <span class="muted" style="font-weight:400">· ${esc(R0(mtot(mats)))}</span>` : ''}</h2>${matList}</div><div><h2>Value by institution</h2>${split}</div></div>` + shareHtml + sent + notes;
 }
 if (typeof module !== 'undefined') module.exports = { invView };
 
@@ -3110,7 +3243,7 @@ function buildBalanceSheet(docs, statements, todayISO) {
   const line = (key, o) => L[key] = L[key] || Object.assign({ key, cells: {} }, o);
   // ---- investments: rebuild the register as at each month end
   if (hasInv && typeof buildInvestments === 'function') for (const m of months) {
-    const me = mEndOf(m); const I = buildInvestments(invD.filter(d => d.kind === 'summary' || !d.date || d.date <= me), me); if (!I) continue;
+    const me = mEndOf(m); const I = buildInvestments(invD.filter(d => d.kind === 'summary' || d.kind === 'share-cash' || (d.kind === 'share-orders' ? !invD.some(x => x.kind === 'shares' && x.date > me) : !d.date || d.date <= me)), me); if (!I) continue;
     for (const r of I.rows) {
       const isCC = /cash connection/i.test(r.inst), key = isCC ? 'inv:CC' : 'inv:' + (r.kind === 'share' ? 'SHR-' + r.acct : dig(r.acct) || r.id);
       const stmt = !!(r.asAt && r.asAt <= me) || isCC;
@@ -3119,14 +3252,14 @@ function buildBalanceSheet(docs, statements, todayISO) {
       if (!stmt && !isCC) src = 'sum'; if (isCC) src = 'wb';
       const ln = line(key, { grp: 'inv', inst: r.inst, label: r.kind === 'share' ? r.product : (isCC ? 'Cash Connection (private loans)' : `${r.type} ${r.acct}`), owner: r.owner, acct: r.acct, rate: r.rate, digits: isCC ? '' : dig(r.acct), sort: r.inst });
       Object.assign(ln, { inst: r.inst, label: r.kind === 'share' ? r.product : (isCC ? 'Cash Connection (private loans)' : `${r.type} ${r.acct}`), owner: r.owner, rate: r.rate });
-      ln.cells[m] = { v, src, asAt: r.asAt, base: r.value };
+      ln.cells[m] = { v, src, asAt: r.asAt, base: r.value, ...(r.exact ? { exact: true } : {}) };
     }
   }
   // between two statements of the same deposit, interpolate rather than accrue (capital can change in between)
   for (const ln of Object.values(L)) if (ln.grp === 'inv') {
     const anc = {}; Object.values(ln.cells).forEach(c => { if (c.asAt && c.src !== 'sum' && c.base != null) anc[c.asAt] = c.base; });
     const A = Object.entries(anc).sort((a, b) => a[0].localeCompare(b[0]));
-    for (const m of months) { const c = ln.cells[m]; if (!c || !c.asAt) continue; const me = mEndOf(m); const nx = A.find(([d]) => d > me), pv = A.filter(([d]) => d <= me).pop(); if (nx && pv) { const t = (new Date(me) - new Date(pv[0])) / (new Date(nx[0]) - new Date(pv[0])); c.v = pv[1] + (nx[1] - pv[1]) * t; c.src = 'est'; c.interp = [pv[0], nx[0]]; } }
+    for (const m of months) { const c = ln.cells[m]; if (!c || !c.asAt || c.exact || c.asAt === mEndOf(m)) continue; const me = mEndOf(m); const nx = A.find(([d]) => d > me), pv = A.filter(([d]) => d <= me).pop(); if (nx && pv) { const t = (new Date(me) - new Date(pv[0])) / (new Date(nx[0]) - new Date(pv[0])); c.v = pv[1] + (nx[1] - pv[1]) * t; c.src = 'est'; c.interp = [pv[0], nx[0]]; } }
   }
   // ---- retirement: latest statement point on or before each month end
   if (RET) for (const r0 of RET.rows) {
@@ -3500,11 +3633,18 @@ async function xlsxRows(file) {
   ws.eachRow({ includeEmpty: true }, (row, i) => { const a = []; row.eachCell({ includeEmpty: true }, (c, j) => { let v = c.value; if (v && typeof v === 'object' && !(v instanceof Date)) v = 'result' in v ? v.result : (v.richText ? v.richText.map(t => t.text).join('') : (v.text ?? null)); if (v && typeof v === 'object' && v.error) v = null; a[j - 1] = v; }); rows[i - 1] = a; });
   return rows;
 }
-const invId = d => ('inv-' + d.key + (d.kind === 'summary' || d.kind === 'sentinel' || d.kind === 'bs-file' ? '' : '-' + (d.date || 'x'))).replace(/[^A-Za-z0-9_.~:@+-]/g, '-');
+const invId = d => ('inv-' + d.key + (d.kind === 'summary' || d.kind === 'sentinel' || d.kind === 'bs-file' || /^share-/.test(d.kind) ? '' : '-' + (d.date || 'x'))).replace(/[^A-Za-z0-9_.~:@+-]/g, '-');
 async function addInv(d, f) {
   d.id = invId(d); d.file = f.name; d.savedTs = new Date().toISOString(); d.added = d.savedTs.slice(0, 10);
   const i = invDocs.findIndex(x => x.id === d.id); if (i >= 0) invDocs[i] = d; else invDocs.push(d);
   await saveInv(d); return i >= 0;
+}
+// FNB Share Investor downloads: added to the earlier download of the same account
+async function addShare(d, f) {
+  if (!d.acct) { const known = [...new Set(invDocs.filter(x => x.kind === 'shares' || /^share-/.test(x.kind)).map(x => x.key.replace(/^SH[A-Z]-/, '')))]; if (known.length > 1) throw new Error('this download shows no account number and more than one share account is loaded. Use the PDF download instead.'); d.acct = known[0] || 'shares'; shareFinish(d); }
+  const n = (d.tx || d.orders).length, old = invDocs.find(x => x.kind === d.kind && x.acct === d.acct); if (d.orders && !shFileDate(f.name) && f.lastModified) { const lm = new Date(f.lastModified).toISOString().slice(0, 10); if (lm > d.asOf) d.asOf = lm; }
+  const m = mergeShareDoc(d, old); await addInv(m, f); const all = (m.tx || m.orders).length;
+  return m.tx ? `FNB share cash transactions ${m.acct}: ${n} read, ${all} held to ${m.date}, cash ${RC(m.closing)} ${m.check.ok ? '✓ balances follow on' : '⚠ balances do not follow on; check'}` : `FNB share orders ${m.acct}: ${n} read, ${all} held to ${m.asOf} (${m.orders.filter(shStatus).length} settled)${invDocs.some(x => x.kind === 'shares') ? '' : '. Load the quarterly FNB Share Investor statement too, for the value'}`;
 }
 // ---------- Screenshots (PNG / JPG): read on this device with Tesseract, then checked by you before saving ----------
 // Supported: PPS portal "Consolidated portfolio" and Old Mutual app "Save & Invest". The picture never leaves the device.
@@ -3642,11 +3782,12 @@ async function addFiles(files, folder) {
         msgs.push(d.kind === 'summary' ? `Cash Investments Summary: ${d.items.length} accounts${rep ? ' (replaced)' : ''}` : `${d.title || 'Contribution workbook'}: balance ${R0(d.latest.balance)}${rep ? ' (replaced)' : ''}`);
         continue;
       }
-      if (/\.csv$/i.test(f.name)) { const txt = await f.text(); if (isFnbCsv(txt)) {
+      if (/\.csv$/i.test(f.name)) { const txt = await f.text(); { const sh = parseShareCsv(txt, f.name); if (sh) { msgs.push(await addShare(sh, f)); gotInv = true; continue; } } if (isFnbCsv(txt)) {
         const { st, n, replaced } = parseFnbCsv(txt, f.name, statements); st.savedTs = new Date().toISOString(); st.added = st.savedTs.slice(0, 10);
         const i = statements.findIndex(x => x.id === st.id); if (i >= 0) statements[i] = st; else statements.push(st); await saveStatement(st); gotBank = true;
         msgs.push(`${st.account} to ${st.date}: ${n} transactions since the last statement, balance ${RC(st.closing)} ${st.check.ok ? '✓ balances' : `⚠ the list differs ${RC(Math.abs(st.check.diff))} from the bank balance`}${replaced ? ' (replaced)' : ''}`); continue; } if (/^\W*insurer\b/i.test(txt)) { const d = parseRiskCsv(txt, f.name); const rep = await addInv(d, f); gotRisk = true; msgs.push(`Cover list: ${d.items.length} polic${d.items.length === 1 ? 'y' : 'ies'}${rep ? ' (replaced)' : ''}`); continue; } const d = parseRetirementCsv(txt, f.name); const rep = await addInv(d, f); gotRet = true; msgs.push(`Sentinel activity summary: balance ${R0(d.items[0].value)}${rep ? ' (replaced)' : ''}`); continue; }
       const lines = await pdfLines(f);
+      { const sh = parseSharePdf(lines, f.name); if (sh) { msgs.push(await addShare(sh, f)); gotInv = true; continue; } }
       let s = null; try { s = parseStatement(lines, f.name); } catch (e) { s = null; }
       if (s) {
         s.savedTs = new Date().toISOString(); s.added = s.savedTs.slice(0, 10);
@@ -4013,7 +4154,7 @@ function catsPanel() {
 }
 function invFiles() {
   if (!invDocs.length) return '';
-  const lab = d => d.kind === 'bs-file' ? `Financials workbook (balance sheet ${d.months[0]} to ${d.months[d.months.length - 1]})` : d.kind === 'liab-homeloan' ? `Nedbank home loan ${d.items[0].acct}${d.annual ? ' (annual)' : ''}` : d.kind === 'shares' ? `FNB Share Investor ${d.key.replace(/^SHR-/, '')} · ${d.items.filter(x => x.qty != null).length} holdings` : d.kind === 'risk-kingprice' ? `${d.insurer} policy schedule ${d.policy}` : d.kind === 'risk-portfolio' ? 'Broker insurance portfolio' : d.kind === 'risk-momentum' ? `Momentum membership certificate ${d.items[0].policy}` : d.kind === 'risk-manual' ? `Cover list: ${d.items.map(x => x.insurer).join(', ')}` : d.kind === 'summary' ? 'Cash Investments Summary workbook' : d.kind === 'sentinel' ? 'Sentinel contribution workbook' : d.kind === 'ret-workbook' ? (d.title || 'Contribution workbook') + ' (workbook)' : d.kind === 'ret-sentinel-csv' ? 'Sentinel activity summary (CSV)' : /^ret-/.test(d.kind) ? `${d.items[0].provider} · ${d.items.length > 1 ? d.items.length + ' products' : d.items[0].plan || d.items[0].product}` : `${d.items[0].inst} · ${d.items.length > 1 ? 'investor ' + (d.items[0].investor || '') + ' · ' + d.items.length + ' investments' : d.items[0].acct}`;
+  const lab = d => d.kind === 'bs-file' ? `Financials workbook (balance sheet ${d.months[0]} to ${d.months[d.months.length - 1]})` : d.kind === 'liab-homeloan' ? `Nedbank home loan ${d.items[0].acct}${d.annual ? ' (annual)' : ''}` : d.kind === 'shares' ? `FNB Share Investor ${d.key.replace(/^SHR-/, '')} · ${d.items.filter(x => x.qty != null).length} holdings` : d.kind === 'share-cash' ? `FNB share cash transactions ${d.acct} · ${d.tx.length} lines` : d.kind === 'share-orders' ? `FNB share order history ${d.acct} · ${d.orders.length} orders` : d.kind === 'risk-kingprice' ? `${d.insurer} policy schedule ${d.policy}` : d.kind === 'risk-portfolio' ? 'Broker insurance portfolio' : d.kind === 'risk-momentum' ? `Momentum membership certificate ${d.items[0].policy}` : d.kind === 'risk-manual' ? `Cover list: ${d.items.map(x => x.insurer).join(', ')}` : d.kind === 'summary' ? 'Cash Investments Summary workbook' : d.kind === 'sentinel' ? 'Sentinel contribution workbook' : d.kind === 'ret-workbook' ? (d.title || 'Contribution workbook') + ' (workbook)' : d.kind === 'ret-sentinel-csv' ? 'Sentinel activity summary (CSV)' : /^ret-/.test(d.kind) ? `${d.items[0].provider} · ${d.items.length > 1 ? d.items.length + ' products' : d.items[0].plan || d.items[0].product}` : `${d.items[0].inst} · ${d.items.length > 1 ? 'investor ' + (d.items[0].investor || '') + ' · ' + d.items.length + ' investments' : d.items[0].acct}`;
   return `<h2 style="margin-top:28px">Investment, retirement and cover files</h2><div class="cards">${invDocs.slice().sort((a, b) => lab(a).localeCompare(lab(b)) || (b.date || '').localeCompare(a.date || '')).map(d => `<div class="card"><b>${esc(lab(d))}</b>${esc(d.date ? 'Dated ' + d.date : 'Loaded ' + (d.added || ''))}<br><span class="muted" style="font-size:12px">${esc(d.file || '')}</span><br><button data-delinv="${esc(d.id)}">Remove</button></div>`).join('')}</div>`;
 }
 function pwPanel() {
@@ -4416,7 +4557,7 @@ b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 b.setAttribute('aria-label','Log out');if(tr)tr.appendChild(b);else p.insertBefore(b,h.nextSibling);b.addEventListener('click',function(){try{if(pinRec){pinLockNow();}else{pinShow('set');document.getElementById('lockMsg').textContent='Set a PIN first, so Log out can lock the app.';}}catch(e){}});
 })();
 </script>
-<script>window.__pfVer='19 Dec 2026 09:10';(function(){const b=document.getElementById('updapp');if(!b)return;b.title='App version '+window.__pfVer+'. Click to load the latest version of the app.';
+<script>window.__pfVer='26 Dec 2026 09:00';(function(){const b=document.getElementById('updapp');if(!b)return;b.title='App version '+window.__pfVer+'. Click to load the latest version of the app.';
 const done=()=>{b.disabled=false;b.textContent='Update app';try{toast('Could not reload the app here. Close the app and open it again to load the latest version.',6000);}catch(e){}};
 b.addEventListener('click',async()=>{b.disabled=true;b.textContent='Updating…';
 try{if('caches' in window){const ks=await caches.keys();await Promise.all(ks.filter(k=>k.startsWith('pf-')).map(k=>caches.delete(k)));}if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})));}}catch(e){}

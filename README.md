@@ -25,6 +25,10 @@ Data Input reads screenshots of the PPS portal (Consolidated portfolio) and the 
 
 Data Input also reads FNB's "Account transaction history" CSV for current and credit card accounts. Only transactions after the last loaded statement count, and the next statement replaces them.
 
+## FNB share transactions
+
+Data Input also reads FNB Share Investor's "Cash Transaction History" and "Order History" downloads (CSV or PDF). They bring the share cash and the number of shares up to date after the last quarterly statement; the next statement takes over.
+
 ## Offline behaviour (keep this when updating the apps)
 
 The launchers open the live app at Google. With no internet, or when Google does not answer, they open `offline/` instead if this device was linked with the sync key. Each `sw.js` keeps its files in its own browser database and may delete only its own caches, because all apps on this web address share one cache.
