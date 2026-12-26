@@ -1308,11 +1308,12 @@ async function buildWorkbook(ExcelJS, tx, status, inv, ret, risk, liab, bs, bsOp
           X.getCell(`L${fr}`).value = [`Transfer value ${Math.round(x.bv).toLocaleString('en-ZA')} = this line plus the ${extra.length} below (balance sheet uses the transfer value)`, X.getCell(`L${fr}`).value].filter(Boolean).join('; ');
         }
       });
-      if (r - start > 1) { const tr = X.getRow(r); tr.getCell(1).value = 'Total ' + pv; sub.push(r); for (const k of [6, 7]) { const c = tr.getCell(k); c.value = { formula: `SUM(${col(k)}${start}:${col(k)}${r - 1})` }; c.numFmt = RF; } for (let k = 1; k <= 12; k++) { const c = tr.getCell(k); c.font = { ...font, bold: true }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: pale } }; } r++; }
+      if (r - start > 1) { const tr = X.getRow(r); tr.getCell(1).value = 'Total ' + pv; sub.push(r); for (const k of [6, 7, 8, 9]) { const c = tr.getCell(k); c.value = { formula: `SUM(${col(k)}${start}:${col(k)}${r - 1})` }; c.numFmt = RF; } for (let k = 1; k <= 12; k++) { const c = tr.getCell(k); c.font = { ...font, bold: true }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: pale } }; } r++; }
       else sub.push(-(r - 1));
     }
     const gt = X.getRow(r), gtr = r; gt.getCell(1).value = 'Total retirement savings';
-    for (const k of [6, 7]) { const c = gt.getCell(k); c.value = { formula: sub.map(x => `${col(k)}${Math.abs(x)}`).join('+') }; c.numFmt = RF; }
+    if (ret.totals.nContrib < ret.totals.count) gt.getCell(12).value = `Contributions and growth are known for ${ret.totals.nContrib} of ${ret.totals.count} products`;
+    for (const k of [6, 7, 8, 9]) { const c = gt.getCell(k); c.value = { formula: sub.map(x => `N(${col(k)}${Math.abs(x)})`).join('+') }; c.numFmt = RF; }
     for (let k = 1; k <= 12; k++) { const c = gt.getCell(k); c.font = { ...font, bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: navy } }; }
     const T = ret.totals;
     [[`G${gtr}`, '"R"#,##0'], [`F${gtr}`, '"R"#,##0'], [T.proj && T.proj.mid ? T.proj.mid.capital : 0, '"R"#,##0'], [T.potsSavings || 0, '"R"#,##0']].forEach(([f, nf], i) => { const c = X.getCell(`${kc[i]}5`); c.value = typeof f === 'string' ? { formula: f } : f; c.numFmt = nf; c.font = { name: 'Arial', size: 13, bold: true, color: { argb: navy } }; c.alignment = { horizontal: 'left' }; });
@@ -1787,7 +1788,7 @@ function buildPrintPdf(jsPDF, which, S, STATUS, opts) {
     kp.forEach(([l, v], i) => { const x = M + i * ((W - 2 * M) / 5); doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(90); doc.text(l, x, M + 15); doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(...NAVY); doc.text(v, x, M + 21); });
     const body = [], meta = []; let lastP = null, j = 0;
     for (const r of X.rows) {
-      if (r.provider !== lastP) { const P = X.byProvider.find(x => x.k === r.provider); body.push([{ content: r.provider, colSpan: 5 }, R2(P.value), { content: '', colSpan: 4 }]); meta.push({ sec: true }); lastP = r.provider; j = 0; }
+      if (r.provider !== lastP) { const P = X.byProvider.find(x => x.k === r.provider); body.push([{ content: r.provider, colSpan: 4 }, P.monthly ? R2(P.monthly) : '-', R2(P.value), P.nContrib ? R2(P.contrib) : '-', P.nContrib ? R2(P.growth) : '-', '', '']); meta.push({ sec: true }); lastP = r.provider; j = 0; }
       body.push([r.product, r.plan || '-', MY(r.start), MY(r.retire), r.monthly ? R2(r.monthly) : '-', R2(r.value), r.contribToDate != null ? R2(r.contribToDate) : '-', r.growth != null ? R2(r.growth) : '-', r.irr != null ? (r.irr * 100).toFixed(2) + '%' : '-', MY(r.asAt)]);
       const bnd = j++ % 2 === 1; meta.push({ band: bnd, reg: r.notes && r.notes.some(n => /Regulation 28/.test(n)) });
       if (r.bv != null) { // Sanlam: fund value above, then the Wealth Bonus lines that make up the transfer value
@@ -1795,7 +1796,7 @@ function buildPrintPdf(jsPDF, which, S, STATUS, opts) {
         ln('Wealth Bonus (in the transfer value)', r.wb); if (Math.abs(r.wbAdj || 0) >= 1) ln('Payback less transfer charges', r.wbAdj); ln('Transfer value (used on the balance sheet)', r.bv, true);
       }
     }
-    body.push(['Total retirement savings', '', '', '', R2(T.monthly), R2(T.value), '', '', '', '']); meta.push({ grand: true });
+    body.push([{ content: 'Total retirement savings' + (T.nContrib && T.nContrib < T.count ? ` (contributions and growth: ${T.nContrib} of ${T.count} products)` : ''), colSpan: 4 }, R2(T.monthly), R2(T.value), T.nContrib ? R2(T.contrib) : '-', T.nContrib ? R2(T.growth) : '-', '', '']); meta.push({ grand: true });
     doc.autoTable({ head: [['Product', 'Plan / member no.', 'Started', 'Retirement', 'Monthly contr.', 'Value', 'Contributions to date', 'Growth', 'IRR', 'Value date']], body, startY: M + 26, margin: { top: LOGO ? 22 : 10, left: M, right: M, bottom: 14 }, theme: 'grid',
       styles: { fontSize: 7.2, cellPadding: { top: 1, bottom: 1, left: 1.2, right: 1.2 }, lineColor: [210, 218, 226], lineWidth: 0.1, halign: 'right' }, headStyles: { fillColor: NAVY, textColor: 255, halign: 'center' }, columnStyles: { 0: { halign: 'left', cellWidth: 62 }, 1: { halign: 'left' } },
       didParseCell: d => { if (d.section !== 'body') return; const mt = meta[d.row.index]; if (!mt) return; if (mt.sec) { d.cell.styles.fillColor = SEC; d.cell.styles.fontStyle = 'bold'; if (d.column.index === 0) d.cell.styles.halign = 'left'; } if (mt.band) d.cell.styles.fillColor = BAND; if (mt.grand) { d.cell.styles.fontStyle = 'bold'; d.cell.styles.fillColor = NAVY; d.cell.styles.textColor = 255; } if (mt.reg && d.column.index === 0) d.cell.styles.textColor = [180, 83, 9]; if (d.column.index === 5 && !mt.sec) d.cell.styles.fontStyle = mt.sub && !mt.bold ? 'normal' : 'bold'; if (mt.sub && d.column.index === 0) d.cell.styles.fontStyle = mt.bold ? 'bold' : 'italic'; } });
@@ -2722,8 +2723,8 @@ function retSummary(rows, asAt) {
   const sum = f => rows.reduce((t, r) => t + (f(r) || 0), 0), rv = r => r.bv != null ? r.bv : r.value;
   const potsSavings = sum(r => r.pots && r.pots.savings);
   const sen2 = rows.find(r => r.provider === 'Sentinel');
-  const totals = { value: sum(rv), wealthBonus: sum(r => r.wb), monthly: sum(r => r.monthly), count: rows.length, potsSavings, nextRetire: rows.filter(r => r.retire).map(r => r.retire).sort()[0] || null, fundRetire: sen2 ? sen2.retire : null, proj: sen2 && sen2.proj ? sen2.proj : null, invested: sum(r => r.invested) };
-  const byProv = {}; rows.forEach(r => { const x = byProv[r.provider] = byProv[r.provider] || { k: r.provider, value: 0, n: 0, monthly: 0 }; x.value += rv(r) || 0; x.n++; x.monthly += r.monthly || 0; });
+  const totals = { value: sum(rv), wealthBonus: sum(r => r.wb), monthly: sum(r => r.monthly), count: rows.length, potsSavings, nextRetire: rows.filter(r => r.retire).map(r => r.retire).sort()[0] || null, fundRetire: sen2 ? sen2.retire : null, proj: sen2 && sen2.proj ? sen2.proj : null, invested: sum(r => r.invested), contrib: sum(r => r.contribToDate), growth: sum(r => r.growth), nContrib: rows.filter(r => r.contribToDate != null).length };
+  const byProv = {}; rows.forEach(r => { const x = byProv[r.provider] = byProv[r.provider] || { k: r.provider, value: 0, n: 0, monthly: 0, contrib: 0, growth: 0, nContrib: 0 }; x.value += rv(r) || 0; x.n++; x.monthly += r.monthly || 0; x.contrib += r.contribToDate || 0; x.growth += r.growth || 0; if (r.contribToDate != null) x.nContrib++; });
   const owners = [...new Set(rows.map(r => r.owner || 'Name 1'))].sort((a, b) => ['Name 1', 'Name 2', 'Name 3'].indexOf(a) - ['Name 1', 'Name 2', 'Name 3'].indexOf(b));
   return { rows, totals, byProvider: Object.values(byProv).sort((a, b) => b.value - a.value), asAt, owners };
 }
@@ -2750,8 +2751,8 @@ function retView(RET0, opts) {
   const rv = r => r.bv != null ? r.bv : r.value; // Sanlam: fund value + Wealth Bonus (transfer value)
   const catTot = {}; RET.rows.forEach(r => catTot[catOf(r)] = (catTot[catOf(r)] || 0) + (rv(r) || 0));
   const rows = RET.rows.filter(r => !catSel || catOf(r) === catSel);
-  const T = catSel ? Object.assign({}, RET.totals, { value: rows.reduce((t, r) => t + (rv(r) || 0), 0), wealthBonus: rows.reduce((t, r) => t + (r.wb || 0), 0), monthly: rows.reduce((t, r) => t + (r.monthly || 0), 0), potsSavings: rows.some(r => r.provider === 'Sentinel' || r.provider === 'Liberty') ? RET.totals.potsSavings : 0, proj: rows.some(r => r.provider === 'Sentinel') ? RET.totals.proj : null }) : RET.totals;
-  const BP = []; rows.forEach(r => { let b = BP.find(x => x.k === r.provider); if (!b) BP.push(b = { k: r.provider, value: 0 }); b.value += rv(r) || 0; }); BP.sort((a, b) => b.value - a.value);
+  const T = catSel ? Object.assign({}, RET.totals, (({ contrib, growth, nContrib, count }) => ({ contrib, growth, nContrib, count }))(retSummary(rows, RET.asAt).totals), { value: rows.reduce((t, r) => t + (rv(r) || 0), 0), wealthBonus: rows.reduce((t, r) => t + (r.wb || 0), 0), monthly: rows.reduce((t, r) => t + (r.monthly || 0), 0), potsSavings: rows.some(r => r.provider === 'Sentinel' || r.provider === 'Liberty') ? RET.totals.potsSavings : 0, proj: rows.some(r => r.provider === 'Sentinel') ? RET.totals.proj : null }) : RET.totals;
+  const BP = retSummary(rows, RET.asAt).byProvider;
   const cchips = chipRow('Product category', 'data-rcat', ['Pension & provident funds', 'Retirement annuities', 'Profit-share', 'Other'].filter(k => catTot[k] != null).map(k => [k, k, catTot[k]]), catSel, 'All products');
   const kpi = (lab, v, sub) => `<div class="ikpi"><span>${lab}</span><b>${esc(v)}</b>${sub ? `<i>${sub}</i>` : ''}</div>`;
   const sen = rows.find(r => r.provider === 'Sentinel');
@@ -2763,9 +2764,12 @@ function retView(RET0, opts) {
   ${isDen ? '' : otherKpis}<div class="ikpis"${isDen ? '' : ' hidden'}>${kpi('Total retirement savings', R0(T.value), T.wealthBonus ? 'incl. Sanlam Wealth Bonus ' + R0(T.wealthBonus) : '')}${kpi('Monthly contributions', R0(T.monthly), 'where statements show them')}${kpi('Sentinel at 60 (realistic)', T.proj && T.proj.mid ? R0(T.proj.mid.capital) : '–', T.proj && T.proj.mid ? 'CPI + 4% · ' + R0(T.proj.mid.pension) + ' a month' : '')}${kpi('To Sentinel retirement date', yrs, sen && sen.retire ? MY(sen.retire) + ' (age 60)' : '')}${kpi('Two-pot savings available', R0(T.potsSavings), 'Sentinel + Liberty savings pots')}</div>`;
   // table
   const stale = r => r.ageDays != null && r.ageDays > 120;
+  // totals per provider and overall; they stay visible when a provider is collapsed
+  const part = P => P.nContrib && P.nContrib < (P.n || P.count) ? `<span class="sub" style="font-weight:400" data-tip="Contributions and growth are known only for products whose statement or workbook shows the contributions">${P.nContrib} of ${P.n || P.count} products</span>` : '';
+  const sums = P => `<td>${P.monthly ? esc(R0(P.monthly)) : '–'}</td><td>${esc(R0(P.value))}</td><td>${P.nContrib ? esc(R0(P.contrib)) + part(P) : '–'}</td><td${P.nContrib && P.growth < 0 ? ' class="neg"' : ''}>${P.nContrib ? esc(R0(P.growth)) + part(P) : '–'}</td><td></td><td></td>`;
   let body = '', lastP = null, j = 0;
   for (const r of rows) {
-    if (r.provider !== lastP) { const P = BP.find(x => x.k === r.provider); body += `<tr class="sec"><td colspan="5">${esc(r.provider)}</td><td>${esc(R0(P.value))}</td><td colspan="4"></td></tr>`; lastP = r.provider; j = 0; }
+    if (r.provider !== lastP) { const P = BP.find(x => x.k === r.provider); body += `<tr class="sec"><td colspan="4">${esc(r.provider)}</td>${sums(P)}</tr>`; lastP = r.provider; j = 0; }
     const tip = [r.product, r.fund ? 'Funds: ' + r.fund : '', r.employer ? 'Employer: ' + r.employer : '', r.prev && r.prev.value != null ? `Previous statement ${MY(r.prev._date)}: ${R0(r.prev.value)}` : '', ...(r.notes || []), r.src].filter(Boolean).join('\n');
     body += `<tr${j++ % 2 ? ' class="band"' : ''}><td data-tip="${esc(tip)}"><b>${esc(r.product)}</b><span class="sub">${esc(r.type)}${r.bv != null ? ' · fund value excl. Wealth Bonus' : ''}${r.notes && r.notes.some(n => /Regulation 28/.test(n)) ? ' · <span class="soon">Reg 28 non-compliant</span>' : ''}</span></td><td>${esc(r.plan || '–')}</td><td>${esc(MY(r.start))}</td><td>${r.retire ? esc(MY(r.retire)) : '–'}</td><td>${r.monthly ? esc(R0(r.monthly)) : '–'}</td><td class="tc">${esc(R0(r.value))}</td><td>${r.contribToDate != null ? esc(R0(r.contribToDate)) : '–'}</td><td>${r.growth != null ? esc(R0(r.growth)) : '–'}</td><td>${r.irr != null ? esc(PCT(r.irr)) : '–'}</td><td class="${stale(r) ? 'soon' : ''}" data-tip="${esc(stale(r) ? `Statement is ${r.ageDays} days old` : '')}">${esc(MY(r.asAt))}</td></tr>`;
     if (r.bv != null) {
@@ -2775,8 +2779,9 @@ function retView(RET0, opts) {
       body += `<tr class="wbt${band}"><td style="padding-left:26px"><b>Transfer value</b> <span class="sub">${esc(r.plan)} · used on the balance sheet</span></td><td colspan="4"></td><td class="tc">${esc(R0(r.bv))}</td><td colspan="4"></td></tr>`;
     }
   }
-  body += `<tr class="net"><td colspan="4">Total retirement savings</td><td>${esc(R0(T.monthly))}</td><td>${esc(R0(T.value))}</td><td colspan="4"></td></tr>`;
+  body += `<tr class="net"><td colspan="4">Total retirement savings</td>${sums(T)}</tr>`;
   html += `<div class="scroll"><table class="itab"><thead><tr><th>Product</th><th>Plan / member no.</th><th>Started</th><th>Retirement date</th><th>Monthly contribution</th><th>Value</th><th>Contributions to date</th><th>Growth</th><th>Return (IRR)</th><th>Value date</th></tr></thead><tbody>${body}</tbody></table></div>`;
+  if (T.nContrib && T.nContrib < T.count) html += `<p class="note">Contributions to date and growth are known for ${T.nContrib} of ${T.count} products, so those two totals do not add up to the total value. No contributions to date are shown on the statements of: ${esc([...new Set(rows.filter(r => r.contribToDate == null).map(r => `${r.provider} ${r.plan || r.product}`))].join(', '))}.</p>`;
   // Momentum: value over time from the fund transactions, and the statement periods
   for (const r of rows.filter(x => x.stmtPts && x.stmtPts.length > 1)) {
     const P = r.stmtPts, W = 1000, Hh = 190, pad = 34, x0 = new Date(P[0].d).getTime(), x1 = new Date(P[P.length - 1].d).getTime(), vmax = Math.max(...P.map(p => p.v)) * 1.05, vmin = 0;
@@ -4608,7 +4613,7 @@ b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 b.setAttribute('aria-label','Log out');if(tr)tr.appendChild(b);else p.insertBefore(b,h.nextSibling);b.addEventListener('click',function(){try{if(pinRec){pinLockNow();}else{pinShow('set');document.getElementById('lockMsg').textContent='Set a PIN first, so Log out can lock the app.';}}catch(e){}});
 })();
 </script>
-<script>window.__pfVer='26 Dec 2026 10:00';(function(){const b=document.getElementById('updapp');if(!b)return;b.title='App version '+window.__pfVer+'. Click to load the latest version of the app.';
+<script>window.__pfVer='26 Dec 2026 11:00';(function(){const b=document.getElementById('updapp');if(!b)return;b.title='App version '+window.__pfVer+'. Click to load the latest version of the app.';
 const done=()=>{b.disabled=false;b.textContent='Update app';try{toast('Could not reload the app here. Close the app and open it again to load the latest version.',6000);}catch(e){}};
 b.addEventListener('click',async()=>{b.disabled=true;b.textContent='Updating…';
 try{if('caches' in window){const ks=await caches.keys();await Promise.all(ks.filter(k=>k.startsWith('pf-')).map(k=>caches.delete(k)));}if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})));}}catch(e){}
