@@ -3334,14 +3334,14 @@ function buildBalanceSheet(docs, statements, todayISO) {
     for (const [acc, list] of Object.entries(by)) {
       const tail = (acc.match(/(\d{4})$/) || [])[1]; if (!tail || Object.values(L).some(l => l.grp === 'inv' && l.digits && l.digits.endsWith(tail) && String(l.inst).split(' ')[0] === String(list[0].bank).split(' ')[0])) continue;
       const ln = line('cash:' + acc, { grp: 'cash', inst: list[0].bank, label: (list[0].bank === 'FNB' ? 'FNB ' : '') + acc, tail });
-      for (const m of months) { const me = mEndOf(m), s = list.filter(x => x.date <= me).sort((a, b) => a.date.localeCompare(b.date)).pop(); if (s) ln.cells[m] = { v: closeOf(s), src: s.date.slice(0, 7) < m ? 'carried' : 'stmt', asAt: s.date }; }
+      for (const m of months) { const me = mEndOf(m), s = list.filter(x => (x.recent && x.date > today ? today : x.date) <= me).sort((a, b) => a.date.localeCompare(b.date)).pop(); if (s) ln.cells[m] = { v: closeOf(s), src: s.date.slice(0, 7) < m ? 'carried' : 'stmt', asAt: s.date }; }
     }
   }
   // ---- liabilities
   if (LIAB) for (const r of LIAB.rows) {
     const ln = line('liab:' + r.id, { grp: 'liab', owner: r.owner, inst: r.lender, label: `${r.product} ${r.acct}`, digits: dig(r.acct), sort: r.category, cat: r.category });
     if (LIAB.hist[r.id]) { const H = LIAB.hist[r.id].months, last = H[H.length - 1]; for (const m of months) { const x = H.find(h => h.m === m); if (x) ln.cells[m] = { v: Math.max(0, x.close || 0), src: x.gap ? 'est' : 'stmt' }; else if (last && m > last.m) ln.cells[m] = { v: Math.max(0, last.close || 0), src: 'carried', asAt: r.asAt }; } }
-    else { const cards = (statements || []).filter(s => s.type === 'card' && s.account.replace(/^Credit card /, '') === r.acct); for (const m of months) { const me = mEndOf(m); const s = cards.filter(s => s.date <= me).sort((a, b) => a.date.localeCompare(b.date)).pop(); if (s) { const c = parseFloat((String(s.check && s.check.detail).match(/closing (-?[\d.]+)/) || [])[1]); if (!isNaN(c)) ln.cells[m] = { v: Math.max(0, -c), src: 'stmt', asAt: s.date }; } } }
+    else { const cards = (statements || []).filter(s => s.type === 'card' && s.account.replace(/^Credit card /, '') === r.acct); for (const m of months) { const me = mEndOf(m); const s = cards.filter(s => (s.recent && s.date > today ? today : s.date) <= me).sort((a, b) => a.date.localeCompare(b.date)).pop(); if (s) { const c = parseFloat((String(s.check && s.check.detail).match(/closing (-?[\d.]+)/) || [])[1]); if (!isNaN(c)) ln.cells[m] = { v: Math.max(0, -c), src: 'stmt', asAt: s.date }; } } }
   }
   // ---- match your workbook lines to statement lines
   const adj = [], fileOnly = [];
@@ -3994,6 +3994,7 @@ function tabHeader() {
     kp([{ l: 'Income · ' + per, v: R0(I), s: nm > 1 ? R0(I / nm) + ' a month' : '' }, { l: 'Expenses · ' + per, v: R0(E), s: nm > 1 ? R0(E / nm) + ' a month' : '' }, { l: 'Net · ' + per, v: R0(I - E), s: I ? Math.round((I - E) / I * 100) + '% of income kept' : '' }, { l: 'Largest expense', v: R0(top.v), s: top.c }]);
     return;
   }
+  if (tab === 'exc') { const X = excBuild(), c = id => (X.sections.find(s => s.id === id) || { items: [] }).items.length, n = excCount(X); $('#headline').textContent = `Exceptions: ${n} item${n === 1 ? '' : 's'} to check`; $('#subline').textContent = X.lm ? `${monthLabel(X.lm)} · regular payments not made ${c('missE')} · income not received ${c('missI')} · still to come ${c('due')}` : 'Load your statements first.'; K.innerHTML = ''; return; }
   const box = [...$('#view').querySelectorAll('.ikpis')].find(b => !b.hidden);
   if (!box) { $('#headline').textContent = NAMES[tab] || ''; $('#subline').textContent = 'Nothing loaded for this page yet: use + Data Input to add the statements.'; K.innerHTML = ''; return; }
   const ks = [...box.querySelectorAll('.ikpi')].map(d => ({ l: (d.querySelector('span') || {}).textContent || '', v: (d.querySelector('b') || {}).textContent || '', s: (d.querySelector('i') || {}).textContent || '' }));
@@ -4140,7 +4141,11 @@ $('#ncf').addEventListener('submit', e => {
   toast(existing ? `Assigned to ${finalName}.` : `Category "${finalName}" created${ncTarget?.length ? ' and assigned' : ''}.`, 3500);
 });
 const MONS = /^(Jan|Feb|Mar|Mrt|Maa|Apr|May|Mei|Jun|Jul|Aug|Sep|Oct|Okt|Nov|Dec|Des)$/;
-const plabel = t => { const w = t.desc.replace(/[,]/g, ' ').split(/\s+/).filter(x => x && !/\d/.test(x) && !/^Vods/i.test(x)); while (w.length > 1 && (MONS.test(w[w.length - 1]) || /^[A-Z]{1,3}Q?$/.test(w[w.length - 1]))) w.pop(); return (w.join(' ').slice(0, 48) || t.desc.slice(0, 48)) + (t.amt > 0 ? ' (in)' : ''); };
+// The bank's CSV and its statements write the same payment differently ("Insurer123456 0101" and "Magband Debiet Insurer123456",
+// "FNB App Payment From X" and "Smart-Ap Betaling Van X"): how it was sent, reference numbers and capitals are left out, so both count as one payee.
+const HOWSENT = /^(?:magband debiet|b2b kolleksie|fnb ob kolleksie|debicheck|rm|pos aankope|petrol aankope)\s+(?=\S)/i, HOWFROM = /^(?:(?:smart-ap|cell|int|rtc|fnb app|fnb ob)\s+)?(?:betaaling|betaling|payment)\s+(?:van|from)\s+/i;
+const payeeDesc = t => (t.amt > 0 ? t.desc.replace(HOWFROM, '') : t.desc.replace(HOWSENT, '')).split(/\s+/).map((x, i) => i < 2 && !/^Vods/i.test(x) ? x.replace(/^([A-Za-z]{4,})\d\w*$/, '$1') : x).map(x => /^[A-Z][A-Z'-]{3,}$/.test(x) && x !== 'NEDBHL' ? x[0] + x.slice(1).toLowerCase() : x).join(' ');
+const plabel = t => { const w = payeeDesc(t).replace(/[,]/g, ' ').split(/\s+/).filter(x => x && !/\d/.test(x) && !/^Vods/i.test(x)); while (w.length > 1 && (MONS.test(w[w.length - 1]) || /^[A-Z]{1,3}Q?$/.test(w[w.length - 1]))) w.pop(); return (w.join(' ').slice(0, 48) || t.desc.slice(0, 48)) + (t.amt > 0 ? ' (in)' : ''); };
 // Suppliers on the Exceptions tab. Payments out ("Smart-Ap Betaling Na X", "Gereeld Bet Na X", "Rtc Pmt Na X", "Payment To X") are grouped by
 // who was paid, however the money was sent, and so are all payments to PPS. New statements follow the same rule. SUPP marks such a group in the payee filter.
 const SUPP = 'Supplier: ';
@@ -4296,6 +4301,10 @@ function excBuild() {
   }
   const prev4 = M.slice(-5, -1), prev6 = M.slice(-7, -1), last12 = M.slice(-12);
   const shortNote = p => { const s = [...p.accts].filter(a => reach[a] && reach[a] < mEnd(lm)); return s.length ? `${s.join(', ')}: statement only to ${s.map(a => reach[a]).join(', ')}` : ''; };
+  // not missing yet: the usual day still lies beyond the transactions loaded for that account
+  const usualDay = p => med(prev4.map(m => { const d = p.tx.filter(t => t.m === m).map(t => +t.d.slice(8)); return d.length ? Math.min(...d) : null; }).filter(x => x != null));
+  const notYet = p => { const r = [...p.accts].map(a => reach[a]).filter(Boolean).sort().pop(), d = Math.min(Math.round(usualDay(p)), +mEnd(lm).slice(8)); if (!r || r >= mEnd(lm)) return null; const due = `${lm}-${String(d).padStart(2, '0')}`; return new Date(due).getTime() + 3 * 864e5 > new Date(r).getTime() ? { due, reach: r } : null; };
+  const duePay = [], miss = (l, rec, p) => { const y = notYet(p); if (y) duePay.push({ ...rec, ...y, inc: p.kind === 'income' }); else l.push(rec); };
   const missE = [], missI = [], highE = [], lowI = [], newBig = [], dups = [];
   // day-to-day card spending varies from month to month, so it is left out of the missing / higher-than-usual checks
   const VARIES = /groceries|eating out|fuel|personal care|clothing|travel|other card spend|cash withdrawals|bank charges/i;
@@ -4304,8 +4313,8 @@ function excBuild() {
     const hist = prev4.map(m => p.m[m] || 0).filter(v => v > 0); if (hist.length < 3) continue;
     const usual = med(hist); if (usual < 100) continue;
     const cur = p.m[lm] || 0, rec = { label: p.label, f: p.f, fc: p.fc, cat: p.cat, usual, cur, last: p.last, months: hist.length, note: shortNote(p) };
-    if (p.kind === 'expense') { if (!cur) missE.push(rec); else if (cur > usual * 1.25 && cur - usual > 500) highE.push(rec); }
-    if (p.kind === 'income') { if (!cur) missI.push(rec); else if (cur < usual * 0.8 && usual - cur > 500) lowI.push(rec); }
+    if (p.kind === 'expense') { if (!cur) miss(missE, rec, p); else if (cur > usual * 1.25 && cur - usual > 500) highE.push(rec); }
+    if (p.kind === 'income') { if (!cur) miss(missI, rec, p); else if (cur < usual * 0.8 && usual - cur > 500) lowI.push(rec); }
   }
   if (lm) for (const p of Object.values(P)) {
     if (p.kind !== 'expense') continue; const cur = p.m[lm] || 0;
@@ -4336,7 +4345,7 @@ function excBuild() {
   const low = [];
   if (avg) for (const r of inv) { if (r.kind === 'share' || r.rate == null || !(r.value >= 10000) || /tax.?free/i.test(r.type)) continue; if (r.rate < avg - 0.015) low.push({ what: `${r.owner} · ${r.inst} ${r.acct}`, sub: r.type, bal: r.value, rate: r.rate, lost: r.value * (avg - r.rate), src: 'Investments' }); }
   for (const r of inv) if (r.kind === 'share' && r.type === 'Cash in share account' && r.value >= 10000) low.push({ what: `${r.owner} · ${r.product}`, sub: 'Cash in share account', bal: r.value, rate: 0, lost: avg ? r.value * avg : null, src: 'Investments' });
-  if (BS && BS.lines) { const cm = today.slice(0, 7); for (const l of BS.lines) { if (l.grp !== 'cash') continue; const ms = Object.keys(l.cells || {}).filter(m => m <= cm && l.cells[m] && l.cells[m].v != null).sort(); const m = ms[ms.length - 1]; if (!m || m < monthsBack(cm, 6)) continue; const v = l.cells[m].v; if (v >= 20000) low.push({ what: l.label, sub: `Cash on your balance sheet (${monthLabel(m)}), rate not known`, bal: v, rate: null, lost: avg ? v * avg : null, src: 'Net Worth' }); } }
+  if (BS && BS.lines) { const cm = today.slice(0, 7); for (const l of BS.lines) { if (l.grp !== 'cash') continue; const ms = Object.keys(l.cells || {}).filter(m => m <= cm && l.cells[m] && l.cells[m].v != null).sort(); const m = ms[ms.length - 1]; if (!m || m < monthsBack(cm, 1)) continue; const v = l.cells[m].v; if (v >= 20000) low.push({ what: l.label, sub: `Cash on your balance sheet (${monthLabel(m)}), rate not known`, bal: v, rate: null, lost: avg ? v * avg : null, src: 'Net Worth' }); } }
   low.sort((a, b) => (b.lost || 0) - (a.lost || 0));
   // statements to load
   const stale = [];
@@ -4347,6 +4356,7 @@ function excBuild() {
   const S = (id, title, why, items, extra) => out.sections.push(Object.assign({ id, title, why, items }, extra || {}));
   S('missE', 'Regular payments not made in ' + (lm ? monthLabel(lm) : '–'), 'Paid in at least 3 of the 4 months before, but nothing this month. Check whether a debit order bounced, was cancelled, or is still to come.', missE.sort((a, b) => b.usual - a.usual));
   S('missI', 'Income not received in ' + (lm ? monthLabel(lm) : '–'), 'Received in at least 3 of the 4 months before, but not this month.', missI.sort((a, b) => b.usual - a.usual));
+  if (duePay.length) S('due', 'Not yet seen in ' + monthLabel(lm) + ', still to come', 'Usually paid or received later in the month than the transactions loaded so far, or on an account whose latest statement is not loaded yet. These are not counted as exceptions.', duePay.sort((a, b) => a.due.localeCompare(b.due)));
   S('highE', 'Paid more than usual in ' + (lm ? monthLabel(lm) : '–'), 'At least 25% (and R500) above the usual monthly amount: an increase, an extra payment or a once-off.', highE.sort((a, b) => (b.cur - b.usual) - (a.cur - a.usual)));
   S('lowI', 'Income lower than usual in ' + (lm ? monthLabel(lm) : '–'), 'At least 20% (and R500) below the usual monthly amount.', lowI.sort((a, b) => (b.usual - b.cur) - (a.usual - a.cur)));
   S('mat3', 'Investments maturing in the next 3 months', 'Decide in time whether to reinvest, and at what rate. Matured deposits still listed may be waiting to be reinvested.', mat3, { total: mat3.reduce((t, r) => t + (r.value || 0), 0) });
@@ -4357,7 +4367,7 @@ function excBuild() {
   S('stale', 'Statements to load', 'No statement for more than 40 days (bank) or 75 days (investments), so the figures above may be out of date.', stale);
   return out;
 }
-function excCount(E) { return E.sections.filter(s => !['top'].includes(s.id)).reduce((t, s) => t + s.items.length, 0); }
+function excCount(E) { return E.sections.filter(s => !['top', 'due'].includes(s.id)).reduce((t, s) => t + s.items.length, 0); }
 function excView() {
   const E = excBuild();
   if (!E.sections.length) return '<p class="muted">Load your statements first: the exception report is worked out from them.</p>';
@@ -4369,6 +4379,7 @@ function excView() {
     if (!s.items.length) return '<p class="eok">✓ Nothing to look out for.</p>';
     const band = j => j % 2 ? ' class="band"' : '';
     switch (s.id) {
+      case 'due': return tab(['Payee', 'Category', 'Usual a month', 'Usually around', 'Last paid', 'Loaded to', ''], s.items.map((r, j) => `<tr${band(j)}><td><b>${esc(r.label)}</b></td><td>${esc(r.cat)}</td><td>${esc(R0(r.usual))}</td><td>${esc(DT(r.due))}</td><td>${esc(DT(r.last))}</td><td>${esc(DT(r.reach))}</td><td>${go(r, 'Transactions')}</td></tr>`));
       case 'missE': case 'missI': return tab(['Payee', 'Category', 'Usual a month', 'Last paid', ''], s.items.map((r, j) => `<tr${band(j)}><td><b>${esc(r.label)}</b>${r.note ? `<span class="sub">${esc(r.note)}</span>` : ''}</td><td>${esc(r.cat)}</td><td>${esc(R0(r.usual))}</td><td>${esc(DT(r.last))}</td><td>${go(r, 'Transactions')}</td></tr>`));
       case 'highE': case 'lowI': return tab(['Payee', 'Category', 'Usual a month', 'This month', 'Difference', ''], s.items.map((r, j) => `<tr${band(j)}><td><b>${esc(r.label)}</b></td><td>${esc(r.cat)}</td><td>${esc(R0(r.usual))}</td><td>${esc(R0(r.cur))}</td><td class="${s.id === 'highE' ? 'neg' : 'neg'}">${esc(R0(r.cur - r.usual))}</td><td>${go(r, 'Transactions')}</td></tr>`));
       case 'mat3': return tab(['Matures', 'Investor', 'Holding', 'Rate', 'Value incl. interest'], s.items.map((r, j) => `<tr${band(j)}><td class="${r.daysToMat <= 31 ? 'soonc' : ''}">${r.matApprox ? '≈ ' : ''}${esc(DT(r.maturity))}<span class="sub">${r.daysToMat < 0 ? 'matured ' + (-r.daysToMat) + ' days ago' : r.daysToMat + ' days'}</span></td><td>${esc(r.owner)}</td><td>${esc(r.inst)}<span class="sub">${esc(r.type)} · ${esc(r.acct)}</span></td><td>${esc(PCT(r.rate))}</td><td>${esc(R0(r.value))}</td></tr>`), `<tr class="tot"><td colspan="4">Total maturing in the next 3 months</td><td>${esc(R0(s.total))}</td></tr>`);
@@ -4386,9 +4397,9 @@ function excView() {
     return '';
   };
   const n = excCount(E);
-  const kp = E.sections.filter(s => s.id !== 'top').map(s => `<a class="ekpi${s.items.length ? ' on' : ''}" href="#exc-${s.id}"><b>${s.items.length}</b><span>${esc(s.title.replace(/ in [A-Z][a-z]{2} \d\d$/, ''))}</span></a>`).join('');
-  return `<div class="ihead"><div><h2>Exceptions · things to look out for</h2><p class="note" style="margin:0">${n} item${n === 1 ? '' : 's'} to check${E.lm ? ` · latest complete month ${esc(monthLabel(E.lm))}` : ''} · worked out from the statements, investments and Net Worth figures you have loaded</p></div></div>
-  <div class="ekpis">${kp}</div>` + E.sections.map(s => `<details class="esec" id="exc-${s.id}"${s.items.length || s.id === 'top' ? ' open' : ''}><summary><span class="pm" aria-hidden="true"></span>${esc(s.title)} <span class="ecnt${s.items.length && s.id !== 'top' ? ' on' : ''}">${s.id === 'top' ? s.items.length : s.items.length || '✓'}</span></summary><p class="note">${esc(s.why)}</p>${body(s)}</details>`).join('');
+  const kp = E.sections.filter(s => s.id !== 'top' && s.id !== 'due').map(s => `<a class="ekpi${s.items.length ? ' on' : ''}" href="#exc-${s.id}"><b>${s.items.length}</b><span>${esc(s.title.replace(/ in [A-Z][a-z]{2} \d\d$/, ''))}</span></a>`).join('');
+  return `<div class="ihead"><div><h2>Exceptions · things to look out for</h2><p class="note" style="margin:0">${n} item${n === 1 ? '' : 's'} to check${E.lm ? ` · latest ${STATUS[E.lm] && STATUS[E.lm].full && !STATUS[E.lm].length ? 'complete month ' + esc(monthLabel(E.lm)) : 'month ' + esc(monthLabel(E.lm)) + ' (not complete yet)'}` : ''} · worked out from the statements, investments and Net Worth figures you have loaded</p></div></div>
+  <div class="ekpis">${kp}</div>` + E.sections.map(s => `<details class="esec" id="exc-${s.id}"${s.items.length || s.id === 'top' ? ' open' : ''}><summary><span class="pm" aria-hidden="true"></span>${esc(s.title)} <span class="ecnt${s.items.length && s.id !== 'top' && s.id !== 'due' ? ' on' : ''}">${s.id === 'top' ? s.items.length : s.items.length || '✓'}</span></summary><p class="note">${esc(s.why)}</p>${body(s)}</details>`).join('');
 }
 document.addEventListener('click', e => { const exl = e.target.closest && e.target.closest('[data-excp]'); if (!exl) return; { const d = exl.dataset; filt = { q: '', m: '', c: d.excc || '', p: d.excp, from: d.excf || '', to: d.exct || '' }; } tab = 'tx'; renderView(); scrollTo(0, 0); });
 function renderView() {
@@ -4613,7 +4624,7 @@ b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 b.setAttribute('aria-label','Log out');if(tr)tr.appendChild(b);else p.insertBefore(b,h.nextSibling);b.addEventListener('click',function(){try{if(pinRec){pinLockNow();}else{pinShow('set');document.getElementById('lockMsg').textContent='Set a PIN first, so Log out can lock the app.';}}catch(e){}});
 })();
 </script>
-<script>window.__pfVer='26 Dec 2026 11:00';(function(){const b=document.getElementById('updapp');if(!b)return;b.title='App version '+window.__pfVer+'. Click to load the latest version of the app.';
+<script>window.__pfVer='26 Dec 2026 12:00';(function(){const b=document.getElementById('updapp');if(!b)return;b.title='App version '+window.__pfVer+'. Click to load the latest version of the app.';
 const done=()=>{b.disabled=false;b.textContent='Update app';try{toast('Could not reload the app here. Close the app and open it again to load the latest version.',6000);}catch(e){}};
 b.addEventListener('click',async()=>{b.disabled=true;b.textContent='Updating…';
 try{if('caches' in window){const ks=await caches.keys();await Promise.all(ks.filter(k=>k.startsWith('pf-')).map(k=>caches.delete(k)));}if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})));}}catch(e){}
