@@ -3961,6 +3961,18 @@ addEventListener('drop', async e => { e.preventDefault(); dc = 0; document.body.
 let tt; function toast(t, ms) { const el = $('#toast'); el.style.whiteSpace = 'pre-line'; el.textContent = t; el.style.display = 'block'; clearTimeout(tt); if (ms) tt = setTimeout(() => el.style.display = 'none', ms); }
 
 // ---------- compute ----------
+// A bank account that is also listed under investments (Nedbank current account): every loaded bank statement brings its balance up to date
+function withBankBalances(invDocs, statements) {
+  const saves = invDocs.filter(d => d.kind === 'nedbank-save' && d.date && d.items && d.items[0]), out = [];
+  for (const s of statements || []) {
+    if (s.bank !== 'Nedbank' || s.type !== 'current' || s.recent || !s.date) continue;
+    const tail = (s.account.match(/(\d{4})$/) || [])[1], same = tail ? saves.filter(d => String(d.items[0].acct).endsWith(tail)) : [], c = stClose(s);
+    if (c == null || !same.length || same.some(d => d.date === s.date)) continue;
+    const l = same.reduce((a, b) => b.date > a.date ? b : a);
+    out.push({ ...l, id: 'bank-' + s.id, date: s.date, file: s.file, items: [{ ...l.items[0], balance: c, accrued: 0, asAt: s.date, stDate: s.date }] });
+  }
+  return out.length ? invDocs.concat(out) : invDocs;
+}
 function refresh() {
   const live = liveStatements(statements), all = allTx(live, RULES, overrides);
   STATUS = monthStatus(live, [...new Set(all.map(t => t.m))]);
@@ -3968,11 +3980,11 @@ function refresh() {
   VIS = [...new Set(all.map(t => t.m))].sort().filter(m => showPartial || STATUS[m].full);
   TXALL = all; TX = all.filter(t => VIS.includes(t.m));
   SUM = summarize(TX);
-  INV = invDocs.some(d => !/^ret-|^sentinel$|^risk-|^liab-|^bs-/.test(d.kind)) ? buildInvestments(invDocs, new Date().toISOString().slice(0, 10)) : null;
+  INV = invDocs.some(d => !/^ret-|^sentinel$|^risk-|^liab-|^bs-/.test(d.kind)) ? buildInvestments(withBankBalances(invDocs, live), new Date().toISOString().slice(0, 10)) : null;
   RET = buildRetirement(invDocs, new Date().toISOString().slice(0, 10));
   RISK = buildRisk(invDocs, new Date().toISOString().slice(0, 10));
   LIAB = buildLiabilities(invDocs, live, new Date().toISOString().slice(0, 10));
-  BS = buildBalanceSheet(invDocs, live, new Date().toISOString().slice(0, 10));
+  BS = buildBalanceSheet(withBankBalances(invDocs, live), live, new Date().toISOString().slice(0, 10));
   if (FNB_HEAD.includes(tab)) renderTop(); renderView();
 }
 const mlab = m => monthLabel(m);
@@ -4624,7 +4636,7 @@ b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 b.setAttribute('aria-label','Log out');if(tr)tr.appendChild(b);else p.insertBefore(b,h.nextSibling);b.addEventListener('click',function(){try{if(pinRec){pinLockNow();}else{pinShow('set');document.getElementById('lockMsg').textContent='Set a PIN first, so Log out can lock the app.';}}catch(e){}});
 })();
 </script>
-<script>window.__pfVer='26 Dec 2026 12:00';(function(){const b=document.getElementById('updapp');if(!b)return;b.title='App version '+window.__pfVer+'. Click to load the latest version of the app.';
+<script>window.__pfVer='26 Dec 2026 12:45';(function(){const b=document.getElementById('updapp');if(!b)return;b.title='App version '+window.__pfVer+'. Click to load the latest version of the app.';
 const done=()=>{b.disabled=false;b.textContent='Update app';try{toast('Could not reload the app here. Close the app and open it again to load the latest version.',6000);}catch(e){}};
 b.addEventListener('click',async()=>{b.disabled=true;b.textContent='Updating…';
 try{if('caches' in window){const ks=await caches.keys();await Promise.all(ks.filter(k=>k.startsWith('pf-')).map(k=>caches.delete(k)));}if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})));}}catch(e){}
