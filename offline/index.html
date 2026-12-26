@@ -679,7 +679,7 @@ details.esec .pm::before{content:'+';display:inline-grid;place-items:center;widt
 <p class="hlead">One place to see your whole personal financial position by merely uploading your statements: you can see where your money goes each month, all your assets and liabilities, and your net worth. All at a glance, at the click of a button.</p>
 <h3>What it does</h3>
 <ul>
-<li><b>Cash flow:</b> reads your bank current account and credit card statements, and the FNB transaction history (CSV) for the days since the last statement, and shows income against expenses by category, month by month. Transfers between your own accounts are left out.</li>
+<li><b>Cash flow:</b> reads your bank current account and credit card statements, and the FNB transaction history (CSV) for the days since the last statement, and shows income against expenses by category, month by month. Transfers between your own accounts are left out. The interest that each fixed deposit earns and the dividends in your FNB share account show as separate income lines, even though they are not paid into your bank account.</li>
 <li><b>Investments, retirement, cover and loans:</b> brings the balances, values, premiums and debts from your provider statements together in one view.</li>
 <li><b>Net worth:</b> what you own less what you owe (your net worth), by month.</li>
 <li><b>Exceptions:</b> things to look out for: regular payments or income missing this month, amounts above or below usual, new large payments, possible double payments, investments maturing in the next 3 months, cash earning little interest, your top 10 suppliers, the other Betalings by rank, and statements still to load. Click <b>Transactions</b> on a line to see the payments behind it.</li>
@@ -997,10 +997,12 @@ function categorize(t, rules, overrides, acctType) {
   return acctType === 'card' ? 'Other card spend' : 'Other payments';
 }
 
+// two of your own categories that differ only in capitals count as one (Excel cannot tell them apart)
+const sameCat = c => { const k = String(c).toLowerCase(), f = CATS.find(x => x[0].toLowerCase() === k); return f ? f[0] : c; };
 function allTx(statements, rules, overrides) {
   const out = [];
   for (const s of statements) for (const t of s.tx) {
-    const cat = categorize(t, rules, overrides, s.type);
+    const cat = sameCat(categorize(t, rules, overrides, s.type));
     out.push({ ...t, type: s.type, cat, kind: catKind[cat] || (t.amt > 0 ? 'income' : 'expense'), m: t.d.slice(0, 7), key: merchantKey(t.desc) + '|' + (t.amt > 0 ? '+' : '-') });
   }
   return out.sort((a, b) => a.d < b.d ? -1 : 1);
@@ -1086,7 +1088,7 @@ async function buildWorkbook(ExcelJS, tx, status, inv, ret, risk, liab, bs, bsOp
 
   const makeSheet = (name, mode) => {
     const W = wb.addWorksheet(name, { views: [{ state: 'frozen', xSplit: 1, ySplit: 4 }] });
-    W.getColumn(1).width = 34;
+    W.getColumn(1).width = isInvIncAny(S) ? 46 : 34;
     for (let i = 0; i < n + 2; i++) W.getColumn(i + 2).width = mode === 'pct' ? 10 : 13;
     W.getCell('A1').value = mode === 'pct' ? 'Variances (change on previous month)' : 'Monthly income & expenses';
     W.getCell('A1').font = { name: 'Arial', size: 14, bold: true, color: { argb: navy } };
@@ -1628,12 +1630,12 @@ function buildPrintPdf(jsPDF, which, S, STATUS, opts) {
       if (tot) add(rowCells(totLabel, tot), { kind, tot: true, vals: tot });
     };
     const big = rows => pctMode ? rows : rows.slice().sort((a, b) => sum(b.vals) - sum(a.vals)); // largest total first
-    section('INCOME', big(S.income), 'income', S.totIncome, 'Total income');
+    const bankI = S.income.filter(r => !isInvInc(r.cat)), invI = S.income.filter(r => isInvInc(r.cat)); section(invI.length ? 'INCOME RECEIVED IN THE BANK' : 'INCOME', big(bankI), 'income', invI.length ? null : S.totIncome, 'Total income'); if (invI.length) section('INVESTMENT INCOME EARNED (not paid into the bank accounts)', big(invI), 'income', S.totIncome, 'Total income');
     section('EXPENSES', big(S.expense), 'expense', S.totExpense, 'Total expenses');
     add(rowCells('Net (income - expenses)', S.net), { tot: true, vals: S.net });
     section('SAVINGS & OWN-ACCOUNT TRANSFERS (net, not in totals)', S.savings.concat(S.transfer), null);
     const avail = H - (M + 13) - 16, target = avail / (body.length + 1) - 0.08;
-    const fs = Math.max(5.2, Math.min(n > 12 ? 6.4 : 7.6, (target - 0.7) / (0.3528 * 1.15))), pad = Math.max(0.3, Math.min(1.1, (target - fs * 0.3528 * 1.15) / 2));
+    const fs = Math.max(body.length > 52 ? 4.6 : 5.2, Math.min(n > 12 ? 6.4 : 7.6, (target - 0.7) / (0.3528 * 1.15))), pad = Math.max(body.length > 52 ? 0.12 : 0.3, Math.min(1.1, (target - fs * 0.3528 * 1.15) / 2));
     doc.autoTable({
       head, body, startY: M + 13, margin: { top: LOGO ? 22 : 10, left: M, right: M, bottom: 14 }, theme: 'grid',
       styles: { font: 'helvetica', fontSize: fs, cellPadding: { top: pad, bottom: pad, left: 1.1, right: 1.1 }, minCellHeight: 0, lineColor: [210, 218, 226], lineWidth: 0.1, halign: 'right', overflow: 'linebreak' },
@@ -2213,6 +2215,52 @@ function buildInvestments(invDocs, todayISO) {
   return { rows, totals, byOwner: group(r => r.owner), byInst: group(r => r.inst), byType: group(r => r.type), maturities, hasSummary: !!summary, asAt: todayISO, shares: shareDocs };
 }
 if (typeof module !== 'undefined') module.exports = { buildInvestments };
+
+// Investment income earned outside the bank accounts, month by month: interest per fixed deposit (as it accrues) and dividends in the share account.
+// The bank's own "interest due" on each statement is followed exactly; between two statements a change in capital is dated by the interest itself.
+const isInvInc = c => /^(Interest|Dividends) · /.test(c), isInvIncAny = S => S.income.some(r => isInvInc(r.cat));
+function investIncome(docs, statements, months, todayISO) {
+  if (!months.length) return [];
+  const DAY = 864e5, T = s => Date.parse(s + 'T00:00:00Z'), iso = t => new Date(t).toISOString().slice(0, 10), key = a => String(a).replace(/\s/g, ''), lastD = m => iso(Date.UTC(+m.slice(0, 4), +m.slice(5), 0));
+  const summary = docs.find(d => d.kind === 'summary'), sumBy = {}; if (summary) summary.items.forEach(i => sumBy[key(i.acct)] = i);
+  const out = [], add = (m, d, inst, acct, own, what, amt, note) => { if (Math.abs(amt) < 0.005) return; const cat = `${what} · ${inst} ${acct} (${own})`; out.push({ d, m, desc: note, amt: r2(amt), acct: `${inst} ${acct}`, type: 'inv', cat, kind: 'income', key: 'inv ' + acct + '|+', inv: 1 }); };
+  // ---- fixed deposits: one term per account number and opening date
+  const terms = {}, groups = {};
+  docs.filter(d => /^(nedbank-fd|sb-fd)$/.test(d.kind) && d.date).forEach(d => { (groups[d.key] = groups[d.key] || []).push(d.date); d.items.forEach(it => { const k = key(it.acct), sm = sumBy[k], open = it.open || (sm && sm.first ? sm.first + '-01' : null), rate = it.rate != null ? it.rate : sm ? sm.rate : null; if (!open || rate == null) return; const o = open.length === 7 ? open + '-01' : open; const t = terms[k + '|' + o] = terms[k + '|' + o] || { k, it, open: o, sm, key: d.key, pts: [] }; t.it = it; t.pts.push({ d: d.date, cap: it.balance, acc: it.accruedKind === 'statement' ? it.accrued : null, rate }); }); });
+  const firstOpen = {}; Object.values(terms).forEach(t => { if (!firstOpen[t.k] || t.open < firstOpen[t.k]) firstOpen[t.k] = t.open; });
+  for (const t of Object.values(terms)) {
+    t.pts.sort((a, b) => a.d.localeCompare(b.d)); const P = t.pts, seg = [], day = p => p.cap * p.rate / 365, lastP = P[P.length - 1];
+    seg.push([T(t.open), T(P[0].d), day(P[0])]);
+    for (let i = 1; i < P.length; i++) {
+      const a = P[i - 1], b = P[i], A = T(a.d), B = T(b.d), n = (B - A) / DAY, x = a.acc != null && b.acc != null && b.acc >= a.acc ? b.acc - a.acc : null, da = day(a), dbb = day(b); if (n <= 0) continue;
+      if (x == null) { seg.push([A, B, dbb]); continue; }
+      const s = Math.abs(da - dbb) > 0.01 ? (x - dbb * n) / (da - dbb) : null; // days before the capital changed
+      if (s != null && s >= 0 && s <= n) { const c = A + Math.round(s) * DAY, r = x - da * Math.round(s); seg.push([A, c, da]); if (c < B) seg.push([c, B, r / ((B - c) / DAY)]); } else seg.push([A, B, x / n]);
+    }
+    let end = T(todayISO); const mat = t.it.maturity ? T(t.it.maturity.length === 7 ? t.it.maturity + '-01' : t.it.maturity) : t.sm && t.sm.last ? Date.UTC(+t.sm.last.slice(0, 4), +t.sm.last.slice(5), 1) : null; if (mat && mat < end) end = mat;
+    const later = groups[t.key].filter(d => d > lastP.d).sort()[0]; if (later && !(mat && mat <= T(later))) end = Math.min(end, T(lastP.d)); // no longer on a later statement: closed early
+    if (end > T(lastP.d)) seg.push([T(lastP.d), end, day(lastP)]);
+    const own = ownerFor(t.it.owner || ((t.sm && t.sm.name.match(/\((\w+)\)/) || [])[1] || '').replace(/^(\w)(\w*)$/, (x, f, r) => f.toUpperCase() + r.toLowerCase()));
+    for (const m of months) {
+      const a = Date.UTC(+m.slice(0, 4), +m.slice(5) - 1, 1) - DAY, b = Math.min(T(lastD(m)), T(todayISO)); let v = 0, to = 0; for (const [s, e, d] of seg) { const n = (Math.min(b, e) - Math.max(a, s)) / DAY; if (n > 0) { v += n * d; to = Math.max(to, Math.min(b, e)); } }
+      if (v) add(m, iso(to), t.it.inst, t.it.acct, own, 'Interest', v, `Interest earned on ${t.it.type.toLowerCase()} ${t.it.acct}${T(lastP.d) < to || lastP.acc == null ? ' (estimate until the next statement)' : ''}`);
+      // an earlier term of the same account, before the first statement: your summary workbook's monthly interest
+      if (t.sm && t.open === firstOpen[t.k] && t.sm.first && t.sm.first < t.open.slice(0, 7) && m <= t.open.slice(0, 7) && a + DAY < T(t.open)) { const x = t.sm.sched.find(s => s.m === m), dim = +lastD(m).slice(8), n = Math.min(dim, (T(t.open) - a) / DAY - 1); const px = m === t.open.slice(0, 7) ? (t.sm.sched.filter(s => s.m < m).pop() || x) : x; if (px && n > 0) add(m, iso(a + n * DAY), t.it.inst, t.it.acct, own, 'Interest', px.v * n / dim, `Interest on the previous term of ${t.it.acct} (from your Cash Investments Summary)`); }
+    }
+  }
+  // ---- savings accounts whose bank transactions are not loaded: the interest of each statement month
+  docs.filter(d => d.kind === 'nedbank-save' && d.date).forEach(d => d.items.forEach(it => { if (it.accruedKind === 'month' && it.accrued > 0 && months.includes(d.date.slice(0, 7)) && !statements.some(s => s.type === 'current' && s.account.endsWith(String(it.acct).slice(-4)))) add(d.date.slice(0, 7), d.date, it.inst, it.acct, ownerFor(it.owner || ((sumBy[key(it.acct)] || { name: '' }).name.match(/\((\w+)\)/) || [, ''])[1].replace(/^(\w)(\w*)$/, (x, f, r) => f.toUpperCase() + r.toLowerCase())), 'Interest', it.accrued, 'Interest on savings account ' + it.acct); }));
+  // ---- share account: dividends and fund interest less dividend tax and fund costs, by date where the cash download shows it
+  const accts = {}; docs.forEach(d => { if (d.kind === 'shares') (accts[d.key.replace(/^SHR-/, '')] = accts[d.key.replace(/^SHR-/, '')] || { st: [] }).st.push(d); if (d.kind === 'share-cash') (accts[d.acct] = accts[d.acct] || { st: [] }).C = d; });
+  for (const [ac, { st, C }] of Object.entries(accts)) {
+    st.sort((a, b) => a.date.localeCompare(b.date)); const own = ownerFor(((st[st.length - 1] || { items: [] }).items.find(x => x.owner) || {}).owner), put = (d, amt, note) => { if (months.includes(d.slice(0, 7))) add(d.slice(0, 7), d, 'FNB shares', ac, own, 'Dividends', amt, note); };
+    let L = []; if (C) { const g = shareGap(C, st.filter(s => s.date <= C.from).pop()); L = [...C.tx, ...(g && g.div ? [g] : [])].filter(t => g && t === g || /^(div|tax|cost)$/.test(shKind(t))); L.forEach(t => put(t.d, t.amt, t.desc)); }
+    for (const s of st) { const I = L.filter(t => s.from && t.d > s.from && t.d <= s.date), dv = r2((s.dividends || 0) - I.filter(t => t.derived || shKind(t) === 'div').reduce((x, t) => x + t.amt, 0)), tx = r2((s.divTax || 0) + I.filter(t => !t.derived && shKind(t) === 'tax').reduce((x, t) => x + t.amt, 0)); if (dv > 0.02) put(s.date, dv, 'Dividends on the quarterly statement'); if (tx > 0.02) put(s.date, -tx, 'Dividend tax on the quarterly statement'); }
+  }
+  return out;
+}
+if (typeof module !== 'undefined') module.exports = { investIncome };
+
 
 // Investments tab view (app)
 function invView(INV, opts) {
@@ -3911,6 +3959,7 @@ let tt; function toast(t, ms) { const el = $('#toast'); el.style.whiteSpace = 'p
 function refresh() {
   const live = liveStatements(statements), all = allTx(live, RULES, overrides);
   STATUS = monthStatus(live, [...new Set(all.map(t => t.m))]);
+  { const ms = [...new Set(all.map(t => t.m))].sort(); all.push(...investIncome(invDocs, statements, ms, new Date().toISOString().slice(0, 10))); all.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0); }
   VIS = [...new Set(all.map(t => t.m))].sort().filter(m => showPartial || STATUS[m].full);
   TXALL = all; TX = all.filter(t => VIS.includes(t.m));
   SUM = summarize(TX);
@@ -3958,7 +4007,7 @@ function renderTop() {
   const ePct = ch(S.totExpense, L), iPct = ch(S.totIncome, L);
   $('#headline').textContent = `${MN[+mo - 1]} ${y}: net ${R0(S.net[L])}` + (ePct != null ? `, expenses ${ePct >= 0 ? 'up' : 'down'} ${Math.abs(ePct * 100).toFixed(0)}% on ${MN[(+mo + 10) % 12]}` : '');
   const top = S.expense.slice().sort((a, b) => b.vals[L] - a.vals[L]).slice(0, 3).map(r => `${r.cat} ${R0(r.vals[L])}`);
-  $('#subline').textContent = `Biggest costs this month: ${top.join(' · ')}. ${n} months from ${statements.length} statements.`;
+  $('#subline').textContent = `Biggest costs this month: ${top.join(' · ')}. ${n} months from ${statements.length} statements.${(v => v ? ` Income includes ${R0(v)} of investment income that stays invested.` : '')(S.income.filter(r => isInvInc(r.cat)).reduce((t, r) => t + r.vals[L], 0))}`;
   const avgNet = S.net.reduce((a, b) => a + b, 0) / n;
   const k = (lab, v, p, good) => `<div class="kpi"><span>${lab}</span><b>${esc(R0(v))}</b>${p == null ? '' : `<i class="${(p > 0) === good ? 'up' : 'dn'}">${esc(P(p))} vs prior</i>`}</div>`;
   $('#kpis').innerHTML = k('Income · ' + mlab(m), S.totIncome[L], iPct, true) + k('Expenses · ' + mlab(m), S.totExpense[L], ePct, false) + k('Net · ' + mlab(m), S.net[L], null) + k(`Average net · ${n} months`, avgNet, null);
@@ -4034,10 +4083,12 @@ function cfView() {
     return (sh.tot ? `<td class="tc${tl}">${esc(R0(t))}</td>` : '') + (sh.avg ? `<td class="tc${tl}">${esc(R0(t / k))}</td>` : '') + lv; })(); };
   const sec = (t, rows, kind, tot, totLabel) => `<tr class="sec"><td colspan="${cols}">${t}</td></tr>` + rows.map((r, j) => `<tr${j % 2 ? ' class="band"' : ''}><td>${esc(r.cat)}</td>${cells(r.vals, kind, r.cat)}</tr>`).join('') + (tot ? `<tr class="tot"><td>${totLabel}</td>${cells(tot, kind, null, kind || 'savings')}</tr>` : '');
   const big = rows => rows.map(r => [idx.reduce((a, i) => a + r.vals[i], 0), r]).sort((a, b) => b[0] - a[0]).map(x => x[1]); // largest total for the ticked periods first
-  const h = thead + '<tbody>' + sec('Income', big(S.income), 'income', S.totIncome, 'Total income') + sec('Expenses', big(S.expense), 'expense', S.totExpense, 'Total expenses')
-    + `<tr class="net"><td>Net (income − expenses)</td>${cells(S.net, 'income', null, 'net')}</tr>` + sec('Savings &amp; own-account transfers (net, kept out of totals)', S.savings.concat(S.transfer), null, (() => { const rs = S.savings.concat(S.transfer); return rs.length ? S.months.map((m, i) => rs.reduce((t, r) => t + r.vals[i], 0)) : null; })(), 'Net savings &amp; transfers') + '</tbody>';
+  const incB = S.income.filter(r => !isInvInc(r.cat)), incI = S.income.filter(r => isInvInc(r.cat)), sumOf = rs => S.months.map((m, i) => rs.reduce((t, r) => t + r.vals[i], 0)), sub = (l, rs, tip) => `<tr class="tot"><td${tip ? ` data-tip="${esc(tip)}"` : ''}>${l}</td>${cells(sumOf(rs), 'income', null, null)}</tr>`, invT = sumOf(incI);
+  const incH = incI.length ? sec('Income received in the bank', big(incB), 'income', null) + sub('Total received in the bank', incB) + sec('Investment income earned (not paid into the bank accounts)', big(incI), 'income', null) + sub('Total investment income earned', incI, 'Fixed deposit interest as it accrues, by the day, and dividends after dividend tax in the share account') + `<tr class="net"><td>Total income</td>${cells(S.totIncome, 'income', null, 'income')}</tr>` : sec('Income', big(S.income), 'income', S.totIncome, 'Total income');
+  const h = thead + '<tbody>' + incH + sec('Expenses', big(S.expense), 'expense', S.totExpense, 'Total expenses')
+    + `<tr class="net"><td>Net (income − expenses)</td>${cells(S.net, 'income', null, 'net')}</tr>` + (incI.length ? `<tr><td data-tip="Net without the investment income that is not paid into the bank accounts">Net cash only (bank income − expenses)</td>${cells(S.net.map((v, i) => v - invT[i]), 'income', null, null)}</tr>` : '') + sec('Savings &amp; own-account transfers (net, kept out of totals)', S.savings.concat(S.transfer), null, (() => { const rs = S.savings.concat(S.transfer); return rs.length ? S.months.map((m, i) => rs.reduce((t, r) => t + r.vals[i], 0)) : null; })(), 'Net savings &amp; transfers') + '</tbody>';
   const parts = selM.filter(m => STATUS[m] && STATUS[m].length).map(m => `${mlab(m)}: ${STATUS[m].join(', ')}`);
-  return bar + `<div class="scroll"><table class="cft">${h}</table></div><p class="note">Income and expenses are sorted from largest to smallest total for the ticked periods. Click any amount, including the totals and averages, to see the transactions behind it. Variances compare each month with the month before it. Green: an income line (or net) went up. Red: an expense line went up. Total and Average cover the ticked periods only; Latest vs avg compares the last ticked month with that average. ${parts.length ? 'Partial months — ' + esc(parts.join('; ')) + '.' : ''}</p>`;
+  return bar + `<div class="scroll"><table class="cft">${h}</table></div><p class="note">Income and expenses are sorted from largest to smallest total for the ticked periods. Click any amount, including the totals and averages, to see the transactions behind it. Variances compare each month with the month before it. Green: an income line (or net) went up. Red: an expense line went up. ${incI.length ? 'Investment income is what each fixed deposit earned in the month (Nedbank: the interest on the statements; Standard Bank: capital × rate × days, as its statements show no interest) and the dividends in the FNB share account after dividend tax. It stays invested, so it is not in the bank accounts. Unit trust growth is not income and is left out. ' : ''}Total and Average cover the ticked periods only; Latest vs avg compares the last ticked month with that average. ${parts.length ? 'Partial months — ' + esc(parts.join('; ')) + '.' : ''}</p>`;
 }
 function tableView(pctMode) {
   const S = SUM, n = S.months.length;
@@ -4056,7 +4107,7 @@ function tableView(pctMode) {
 }
 const BUILTIN = CATS.length;
 function applyCustom() { CATS.splice(BUILTIN); for (const c of customCats) { CATS.push([c.name, c.kind]); catKind[c.name] = c.kind; } }
-const catNames = () => CATS.map(c => c[0]);
+const catNames = () => CATS.map(c => c[0]), filtCats = () => catNames().concat([...new Set(TXALL.filter(t => t.inv).map(t => t.cat))].sort());
 const KINDLAB = { income: 'Income', expense: 'Expense', savings: 'Savings / transfer' };
 function catOptions(sel, placeholder) {
   const o = c => `<option value="${esc(c)}"${c === sel ? ' selected' : ''}>${esc(c)}</option>`;
@@ -4142,10 +4193,10 @@ function txView() {
   const hid = narrowed && !showPartial ? txFiltered(TXALL).length - rows.length : 0, on = v => v ? ' class="on"' : '';
   const hd = (k, l) => { const [c, d] = (filt.s || 'd:z').split(':'), act = c === k; return `<th${k === 'desc' ? ' style="text-align:left"' : ''} aria-sort="${act ? d === 'a' ? 'ascending' : 'descending' : 'none'}"><button data-sort="${k}" title="Click to sort">${l}${act ? d === 'a' ? ' ▲' : ' ▼' : ''}</button></th>`; };
   const accts = [...new Set(TXALL.map(t => t.acct))].sort();
-  const bulk = rows.length && picked ? `<div class="bulk"><span>Move ${keys.length === 1 ? 'this payee' : `these ${keys.length} payees`} (${rows.length} transaction${rows.length > 1 ? 's' : ''} shown) to</span><select id="bc" aria-label="New category">${catOptions(bulkCat, 'choose a category…')}</select><button class="btn" id="bapply">Apply</button>${anyOv ? '<button class="lnk" id="breset">Undo my changes for these</button>' : ''}</div>` : '';
-  return `<label class="kwbox">Keyword search<input id="fq" type="search" autocomplete="off" placeholder="Type a name; use a comma for more than one" value="${esc(filt.q)}"></label>${kwSum}<div class="filters"><select id="fp" aria-label="Payee">${popts}</select><select id="fm" aria-label="Month">${opts(SUM.months.slice().reverse(), filt.m, 'All months')}</select><select id="fc" aria-label="Category">${opts(catNames(), filt.c, 'All categories')}</select></div>${bulk}
+  const bulk = rows.length && picked && !rows.some(t => t.inv) ? `<div class="bulk"><span>Move ${keys.length === 1 ? 'this payee' : `these ${keys.length} payees`} (${rows.length} transaction${rows.length > 1 ? 's' : ''} shown) to</span><select id="bc" aria-label="New category">${catOptions(bulkCat, 'choose a category…')}</select><button class="btn" id="bapply">Apply</button>${anyOv ? '<button class="lnk" id="breset">Undo my changes for these</button>' : ''}</div>` : '';
+  return `<label class="kwbox">Keyword search<input id="fq" type="search" autocomplete="off" placeholder="Type a name; use a comma for more than one" value="${esc(filt.q)}"></label>${kwSum}<div class="filters"><select id="fp" aria-label="Payee">${popts}</select><select id="fm" aria-label="Month">${opts(SUM.months.slice().reverse(), filt.m, 'All months')}</select><select id="fc" aria-label="Category">${opts(filtCats(), filt.c, 'All categories')}</select></div>${bulk}
   <p class="note" style="margin:0 0 8px">${scopeTxt ? `<b>${esc(scopeTxt)}</b> · ` : ''}${rows.length} transactions · net ${esc(RC(tot))}${narrowed ? ' · <button class="lnk" id="fclear" style="background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit;padding:0;min-height:0">clear filters</button>' : ''}${hid > 0 ? ` · <button class="lnk" id="fshow" style="background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit;padding:0;min-height:0">${hid} more in incomplete months: show</button>` : ''}. A new category applies to every transaction from that payee, in all months and in future statements.</p>
-  <div class="scroll"><table class="txt"><thead><tr>${hd('d', 'Date')}${hd('acct', 'Account')}${hd('desc', 'Description')}${hd('amt', 'Amount')}${hd('cat', 'Category')}</tr><tr class="hf"><th><div><label>From<input type="date" id="hfrom" data-hf="from" aria-label="From date" title="From this date" value="${esc(filt.from || '')}"${on(filt.from)}></label><label>To<input type="date" id="hto" data-hf="to" aria-label="To date" title="Up to this date" value="${esc(filt.to || '')}"${on(filt.to)}></label></div></th><th><select id="hac" data-hf="ac" aria-label="Filter by account"${on(filt.ac)}><option value="">All</option>${accts.map(a => `<option value="${esc(a)}"${a === filt.ac ? ' selected' : ''}>${esc(a.replace(' account', ''))}</option>`).join('')}</select></th><th><input type="search" id="hd" data-hf="d" aria-label="Filter by description" placeholder="Any words, in any order" autocomplete="off" value="${esc(filt.d || '')}"${on(filt.d)}></th><th><div><input type="search" id="ha" data-hf="a" aria-label="Filter by amount" title="For example 2276, 103.50, &gt;5000, &lt;100 or 500-1000" placeholder="2276 or &gt;5000" autocomplete="off" value="${esc(filt.a || '')}"${on(filt.a)}><select id="hio" data-hf="io" aria-label="Money in or out"${on(filt.io)}><option value="">In and out</option><option value="in"${filt.io === 'in' ? ' selected' : ''}>Money in</option><option value="out"${filt.io === 'out' ? ' selected' : ''}>Money out</option></select></div></th><th><select id="hc" data-hf="c" aria-label="Filter by category"${on(filt.c)}>${opts(catNames(), filt.c, 'All')}</select></th></tr></thead><tbody>${rows.length ? '' : '<tr><td colspan="5" class="muted" style="text-align:left">No transactions match these filters.</td></tr>'}${rows.slice(0, 600).map(t => `<tr><td>${esc(t.d)}</td><td>${esc(t.acct.replace(' account', ''))}</td><td>${esc(t.desc)}</td><td class="${t.amt < 0 ? 'neg' : 'ok'}">${esc(RC(t.amt))}</td><td><select data-k="${esc(t.key)}" aria-label="Category">${catOptions(t.cat)}</select>${overrides[t.key] ? '<span class="ov">changed by you</span>' : ''}</td></tr>`).join('')}</tbody></table></div>${rows.length > 600 ? '<p class="note">Showing the first 600 — narrow the filters to see more.</p>' : ''}`;
+  <div class="scroll"><table class="txt"><thead><tr>${hd('d', 'Date')}${hd('acct', 'Account')}${hd('desc', 'Description')}${hd('amt', 'Amount')}${hd('cat', 'Category')}</tr><tr class="hf"><th><div><label>From<input type="date" id="hfrom" data-hf="from" aria-label="From date" title="From this date" value="${esc(filt.from || '')}"${on(filt.from)}></label><label>To<input type="date" id="hto" data-hf="to" aria-label="To date" title="Up to this date" value="${esc(filt.to || '')}"${on(filt.to)}></label></div></th><th><select id="hac" data-hf="ac" aria-label="Filter by account"${on(filt.ac)}><option value="">All</option>${accts.map(a => `<option value="${esc(a)}"${a === filt.ac ? ' selected' : ''}>${esc(a.replace(' account', ''))}</option>`).join('')}</select></th><th><input type="search" id="hd" data-hf="d" aria-label="Filter by description" placeholder="Any words, in any order" autocomplete="off" value="${esc(filt.d || '')}"${on(filt.d)}></th><th><div><input type="search" id="ha" data-hf="a" aria-label="Filter by amount" title="For example 2276, 103.50, &gt;5000, &lt;100 or 500-1000" placeholder="2276 or &gt;5000" autocomplete="off" value="${esc(filt.a || '')}"${on(filt.a)}><select id="hio" data-hf="io" aria-label="Money in or out"${on(filt.io)}><option value="">In and out</option><option value="in"${filt.io === 'in' ? ' selected' : ''}>Money in</option><option value="out"${filt.io === 'out' ? ' selected' : ''}>Money out</option></select></div></th><th><select id="hc" data-hf="c" aria-label="Filter by category"${on(filt.c)}>${opts(filtCats(), filt.c, 'All')}</select></th></tr></thead><tbody>${rows.length ? '' : '<tr><td colspan="5" class="muted" style="text-align:left">No transactions match these filters.</td></tr>'}${rows.slice(0, 600).map(t => `<tr><td>${esc(t.d)}</td><td>${esc(t.acct.replace(' account', ''))}</td><td>${esc(t.desc)}</td><td class="${t.amt < 0 ? 'neg' : 'ok'}">${esc(RC(t.amt))}</td><td>${t.inv ? esc(t.cat) : `<select data-k="${esc(t.key)}" aria-label="Category">${catOptions(t.cat)}</select>${overrides[t.key] ? '<span class="ov">changed by you</span>' : ''}`}</td></tr>`).join('')}</tbody></table></div>${rows.length > 600 ? '<p class="note">Showing the first 600 — narrow the filters to see more.</p>' : ''}`;
 }
 function catsPanel() {
   const used = name => new Set(Object.entries(overrides).filter(([, v]) => v === name).map(([k]) => k)).size;
@@ -4233,7 +4284,7 @@ function excBuild() {
   const reach = {}; for (const s of statements) if (!reach[s.account] || s.date > reach[s.account]) reach[s.account] = s.date;
   const P = {};
   for (const t of TX) {
-    if (t.kind === 'transfer' || t.kind === 'savings') continue;
+    if (t.inv || t.kind === 'transfer' || t.kind === 'savings') continue;
     // PPS is kept per category here, so a missed cover premium still shows next to the annuity payments; the top 10 adds them together
     const sg = supMap().get(t), k = sg ? SUPP + sg.label + (sg.paid ? '' : '|' + t.cat) : plabel(t), p = P[k] = P[k] || { label: sg ? sg.label : k, f: sg ? SUPP + sg.label : k, fc: sg && !sg.paid ? t.cat : '', paid: !!(sg && sg.paid), cat: t.cat, kind: t.kind, m: {}, n: {}, last: null, accts: new Set(), tx: [] };
     p.m[t.m] = (p.m[t.m] || 0) + Math.abs(t.amt); p.n[t.m] = (p.n[t.m] || 0) + 1; p.last = t.d; p.accts.add(t.acct); p.tx.push(t); p.cat = t.cat;
@@ -4557,7 +4608,7 @@ b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 b.setAttribute('aria-label','Log out');if(tr)tr.appendChild(b);else p.insertBefore(b,h.nextSibling);b.addEventListener('click',function(){try{if(pinRec){pinLockNow();}else{pinShow('set');document.getElementById('lockMsg').textContent='Set a PIN first, so Log out can lock the app.';}}catch(e){}});
 })();
 </script>
-<script>window.__pfVer='26 Dec 2026 09:00';(function(){const b=document.getElementById('updapp');if(!b)return;b.title='App version '+window.__pfVer+'. Click to load the latest version of the app.';
+<script>window.__pfVer='26 Dec 2026 10:00';(function(){const b=document.getElementById('updapp');if(!b)return;b.title='App version '+window.__pfVer+'. Click to load the latest version of the app.';
 const done=()=>{b.disabled=false;b.textContent='Update app';try{toast('Could not reload the app here. Close the app and open it again to load the latest version.',6000);}catch(e){}};
 b.addEventListener('click',async()=>{b.disabled=true;b.textContent='Updating…';
 try{if('caches' in window){const ks=await caches.keys();await Promise.all(ks.filter(k=>k.startsWith('pf-')).map(k=>caches.delete(k)));}if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})));}}catch(e){}

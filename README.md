@@ -29,6 +29,10 @@ Data Input also reads FNB's "Account transaction history" CSV for current and cr
 
 Data Input also reads FNB Share Investor's "Cash Transaction History" and "Order History" downloads (CSV or PDF). They bring the share cash and the number of shares up to date after the last quarterly statement; the next statement takes over.
 
+## Investment income on Cash Flow
+
+Each fixed deposit's interest (as it accrues) and the dividends in the FNB share account show as income lines, apart from the income received in the bank.
+
 ## Offline behaviour (keep this when updating the apps)
 
 The launchers open the live app at Google. With no internet, or when Google does not answer, they open `offline/` instead if this device was linked with the sync key. Each `sw.js` keeps its files in its own browser database and may delete only its own caches, because all apps on this web address share one cache.
