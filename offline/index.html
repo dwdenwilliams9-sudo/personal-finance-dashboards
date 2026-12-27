@@ -636,7 +636,7 @@ h2{font-size:22px;margin:0 0 4px}
 .chip2 .cv{font-weight:600;font-variant-numeric:tabular-nums;opacity:.8;margin-left:4px}.fbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:-4px 0 14px}.flab{font-size:13px;color:var(--mute)}
 .tog{min-height:0!important;min-width:0!important;box-sizing:border-box;flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin-right:8px;border:1px solid currentColor;border-radius:4px;background:transparent;color:inherit;font:700 15px/1 system-ui;cursor:pointer;vertical-align:middle;padding:0}.tog:focus-visible{outline:2px solid var(--sky);outline-offset:2px}.togbar{display:flex;justify-content:flex-end;margin:0 0 6px}.lnk2{background:transparent;border:0;color:var(--ink);text-decoration:underline;cursor:pointer;font-size:14px;padding:4px 0}
 .tag.loss{background:light-dark(#fde2e4,#4a1d22);color:light-dark(#b42318,#ffb4b4)}
-tr.wbr td,tr.wbt td{font-size:13px}tr.wbt td{border-bottom:2px solid var(--rule)}.bs-file{color:var(--mute);font-style:italic}.bs-carried{color:var(--mute)}.bs-legend span{font-variant-numeric:tabular-nums;padding:0 2px}tr.bsh td{font-weight:800;letter-spacing:.04em;padding-top:14px;border-bottom:2px solid var(--ink)}table.bs td:first-child{min-width:260px}
+tr.wbr td,tr.wbt td{font-size:13px}tr.wbt td{border-bottom:2px solid var(--rule)}.bs-file{color:var(--mute);font-style:italic}.bs-carried{color:var(--mute)}.bs-legend span{font-variant-numeric:tabular-nums;padding:0 2px}tr.bsh td{font-weight:800;letter-spacing:.04em;padding-top:14px;border-bottom:2px solid var(--ink)}table.bs td:first-child{min-width:260px}.txcalc td.why{text-align:left;white-space:normal;min-width:280px;font-size:13px;color:var(--mute);font-weight:400}.txcalc tr.net td.why{color:inherit}.txform{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:10px}.txform label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--ink)}.txform input,.txform select{min-height:40px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);padding:0 10px;border-radius:6px;font-size:15px}.txform .fl{display:block;min-height:2.7em}.txform small{color:var(--mute)}
 .plate .hdr{display:flex;flex-direction:column;align-items:flex-end;gap:8px}.plate .hrow{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center}.plate .hrow:empty{display:none}.plate .hdr .pbtns{margin:0}
 .qbtn{flex:none;width:40px;height:40px;min-height:40px;border-radius:50%;border:2px solid #a5c9eb;background:transparent;color:#fff;font:700 20px/1 "Hanken Grotesk",system-ui,sans-serif;cursor:pointer;margin-right:auto;margin-left:10px;align-self:center}.qbtn:hover,.qbtn[aria-expanded=true]{background:#a5c9eb;color:var(--sea)}.plate .bar .brand{margin-right:0}
 .hpop{position:fixed;z-index:60;top:72px;left:16px}.hbox{background:var(--bg);color:var(--ink);border-radius:12px;padding:18px 22px;box-shadow:0 12px 40px #0008;border:1px solid var(--rule);width:min(720px,calc(100vw - 24px));max-height:calc(100vh - 90px);overflow:auto;font-size:15px;line-height:1.5}.hbox h3{font-size:16px;margin:10px 0 0}.hbox ul,.hbox ol{margin:4px 0;padding-left:22px}.hbox li{margin:4px 0}.hhead{display:flex;justify-content:space-between;align-items:center;gap:12px}.hhead h2{margin:0}.hhead .btn{min-height:40px;padding:0 14px}.hlead{margin:2px 0;font-size:16px}.hmore summary{cursor:pointer;font-weight:600;min-height:36px;display:flex;align-items:center}
@@ -665,7 +665,7 @@ details.esec .pm::before{content:'+';display:inline-grid;place-items:center;widt
 <section class="band"><div class="wrap">
   <div class="mbar"><button class="btn menub" id="menub" aria-controls="tabs" aria-expanded="true" title="Hide or show the tabs and filters">☰ Menu</button><span class="curtab" id="curtab" hidden></span></div>
   <div class="bar"><div class="tabs" role="tablist" id="tabs">
-    <button role="tab" data-t="sum" aria-selected="true">Cash Flow</button><button role="tab" data-t="gr">Graph</button><button role="tab" data-t="exc">Exceptions</button><button role="tab" data-t="inv">Investments (All)</button><button role="tab" data-t="ret">Retirement (All)</button><button role="tab" data-t="risk">Risk Death&amp;Disability</button><button role="tab" data-t="liab">Liabilities (All)</button><button role="tab" data-t="bs">Net Worth</button><button role="tab" data-t="tx">Transactions</button><button role="tab" data-t="st">Data Input</button></div>
+    <button role="tab" data-t="sum" aria-selected="true">Cash Flow</button><button role="tab" data-t="tax">Tax Summary</button><button role="tab" data-t="gr">Graph</button><button role="tab" data-t="exc">Exceptions</button><button role="tab" data-t="inv">Investments (All)</button><button role="tab" data-t="ret">Retirement (All)</button><button role="tab" data-t="risk">Risk Death&amp;Disability</button><button role="tab" data-t="liab">Liabilities (All)</button><button role="tab" data-t="bs">Net Worth</button><button role="tab" data-t="tx">Transactions</button><button role="tab" data-t="st">Data Input</button></div>
     <label class="chk"><input type="checkbox" id="partial" style="min-height:0;width:18px;height:18px"> Show incomplete months</label></div>
   <div id="view"></div>
 </div></section>
@@ -680,6 +680,7 @@ details.esec .pm::before{content:'+';display:inline-grid;place-items:center;widt
 <h3>What it does</h3>
 <ul>
 <li><b>Cash flow:</b> reads your bank current account and credit card statements, and the FNB transaction history (CSV) for the days since the last statement, and shows income against expenses by category, month by month. Transfers between your own accounts are left out. The interest that each fixed deposit earns and the dividends in your FNB share account show as separate income lines, even though they are not paid into your bank account.</li>
+<li><b>Tax Summary:</b> your payslips line for line, month by month, checked against the salary in your bank account, with the estimated tax for the tax year at the bottom: taxable income, deductions, medical credits, PAYE so far and what is likely to be payable or refunded.</li>
 <li><b>Investments, retirement, cover and loans:</b> brings the balances, values, premiums and debts from your provider statements together in one view.</li>
 <li><b>Net worth:</b> what you own less what you owe (your net worth), by month.</li>
 <li><b>Exceptions:</b> things to look out for: regular payments or income missing this month, amounts above or below usual, new large payments, possible double payments, investments maturing in the next 3 months, cash earning little interest, your top 10 suppliers, the other Betalings by rank, and statements still to load. Click <b>Transactions</b> on a line to see the payments behind it.</li>
@@ -700,6 +701,7 @@ details.esec .pm::before{content:'+';display:inline-grid;place-items:center;widt
 <li><b>Investments:</b> Nedbank (fixed deposits, tax-free, Justsave), Nedgroup Investments, Standard Bank fixed deposits, the Cash Investments Summary workbook, and FNB Share Investor: the quarterly statement (PDF), plus the <b>Cash Transaction History</b> and <b>Order History</b> downloads (CSV or PDF) for the days since that statement.</li>
 <li><b>Retirement:</b> Sentinel, PPS, Sanlam, Old Mutual, Liberty and Momentum Wealth.</li>
 <li><b>Death &amp; disability cover:</b> OUTsurance Life policy schedules, a broker's portfolio summary, employer group-risk certificates, short-term policy schedules, or your own cover list as CSV.</li>
+<li><b>Payslips:</b> the workbook <b>Per Employee Payslips</b> (Excel), with a <b>Payroll Line Item</b> column and a date above each month, marked Actual or Budget. Only your own rows are read.</li>
 <li><b>Loans:</b> Nedbank home loan statements; FNB credit cards come from the bank statements.</li>
 <li><b>Net worth:</b> your Financials workbook (Excel). Statements always come first; the workbook is used only where no statement is loaded.</li>
 <li><b>Password-protected PDFs:</b> put the password in the file name, as in "(Password 12345678)", or the app will ask for it.</li>
@@ -1662,6 +1664,7 @@ function buildPrintPdf(jsPDF, which, S, STATUS, opts) {
   const footnote = y => { if (partial.length) { doc.setFont('helvetica', 'italic'); doc.setFontSize(7.5); doc.setTextColor(90); doc.text('* Month not fully covered by the statements loaded (' + partial.join('; ') + ')', M, Math.min(y, H - 16)); doc.setTextColor(0); } };
 
   if (which.includes('sum')) { page('Cash Flow: monthly income & expenses', 'Amounts in Rand. Savings and transfers between own accounts are kept out of income and expenses.'); table(false); footnote(doc.lastAutoTable.finalY + 5); }
+  if (which.includes('tax') && opts.tax) opts.tax(doc, { M, W, page, LOGO, NAVY, SEC, BAND, NEG });
   if (which.includes('pct')) { page('Variances (change on previous month)', 'Green = an income line went up on the previous month. Red = an expense line went up.'); table(true); footnote(doc.lastAutoTable.finalY + 5); }
   if (which.includes('gr')) {
     // --- monthly chart
@@ -3507,7 +3510,7 @@ const R2 = v => (v < 0 ? '−' : '') + Math.abs(v).toLocaleString('en-ZA', { min
 const RC = v => (v < 0 ? '−' : '') + 'R ' + R2(Math.abs(v));
 const P = v => v == null ? '' : (v > 0.0005 ? '+' : v < -0.0005 ? '−' : '') + Math.abs(v * 100).toFixed(1) + '%';
 const MN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-let ownerName = '', pdfPw = [], statements = [], invDocs = [], INV = null, RET = null, RISK = null, LIAB = null, liabCat = '', BS = null, bsPer = 'ty', bsOwn = '', invOwner = '', invInst = '', retCat = '', retOwn = '', riskLife = '', riskSec = '', overrides = {}, customCats = [], ncTarget = null, tab = 'sum', showPartial = false, filt = { q: '', m: '', c: '', p: '' }, bulkCat = '', psel = [], db = null, uid = null, downloads = null;
+let ownerName = '', pdfPw = [], statements = [], invDocs = [], INV = null, RET = null, RISK = null, LIAB = null, liabCat = '', BS = null, TAX = null, bsPer = 'ty', bsOwn = '', invOwner = '', invInst = '', retCat = '', retOwn = '', riskLife = '', riskSec = '', overrides = {}, customCats = [], ncTarget = null, tab = 'sum', showPartial = false, filt = { q: '', m: '', c: '', p: '' }, bulkCat = '', psel = [], db = null, uid = null, downloads = null;
 let TX = [], TXALL = [], STATUS = {}, VIS = [], SUM = null, gFrom = '', gTo = '';
 
 // ---------- storage ----------
@@ -3682,11 +3685,12 @@ function askPassword(name, wrong) {
 }
 async function xlsxRows(file) {
   const wb = new ExcelJS.Workbook(); await wb.xlsx.load(await file.arrayBuffer());
-  const ws = wb.worksheets[0], rows = [];
+  const read = ws => { const rows = [];
   ws.eachRow({ includeEmpty: true }, (row, i) => { const a = []; row.eachCell({ includeEmpty: true }, (c, j) => { let v = c.value; if (v && typeof v === 'object' && !(v instanceof Date)) v = 'result' in v ? v.result : (v.richText ? v.richText.map(t => t.text).join('') : (v.text ?? null)); if (v && typeof v === 'object' && v.error) v = null; a[j - 1] = v; }); rows[i - 1] = a; });
-  return rows;
+  return rows; };
+  const all = wb.worksheets, first = read(all[0]); first.pay = [() => first, ...all.slice(1).map(w => () => read(w))]; return first;
 }
-const invId = d => ('inv-' + d.key + (d.kind === 'summary' || d.kind === 'sentinel' || d.kind === 'bs-file' || /^share-/.test(d.kind) ? '' : '-' + (d.date || 'x'))).replace(/[^A-Za-z0-9_.~:@+-]/g, '-');
+const invId = d => ('inv-' + d.key + (d.kind === 'summary' || d.kind === 'sentinel' || /^bs-/.test(d.kind) || /^share-/.test(d.kind) ? '' : '-' + (d.date || 'x'))).replace(/[^A-Za-z0-9_.~:@+-]/g, '-');
 async function addInv(d, f) {
   d.id = invId(d); d.file = f.name; d.savedTs = new Date().toISOString(); d.added = d.savedTs.slice(0, 10);
   const i = invDocs.findIndex(x => x.id === d.id); if (i >= 0) invDocs[i] = d; else invDocs.push(d);
@@ -3817,7 +3821,7 @@ async function addFiles(files, folder) {
   const skipped = all.length - files.length;
   if (!files.length) { toast(folder ? `No new statements found in ${folder} (PDF, CSV, workbook or screenshot).` : 'That type of file cannot be read. Choose a PDF, CSV, workbook or screenshot (PNG or JPG).', 5000); return; }
   toast('Reading ' + files.length + ' file' + (files.length > 1 ? 's' : '') + (folder ? ' from ' + folder : '') + '…', 0);
-  const msgs = []; let gotInv = false, gotBank = false, gotRet = false, gotRisk = false, gotLiab = false, gotBs = false;
+  const msgs = []; let gotInv = false, gotBank = false, gotRet = false, gotRisk = false, gotLiab = false, gotBs = false, gotTax = false;
   for (const f of files) {
     try {
       if (isShot(f)) {
@@ -3828,6 +3832,9 @@ async function addFiles(files, folder) {
       }
       if (/\.xlsx?m?$/i.test(f.name)) {
         const rows = await xlsxRows(f); let d;
+        { let pd = null; for (const g of rows.pay) { pd = parsePayslips(g(), f.name, ownerName || DEFAULT_NAME, new Date().toISOString().slice(0, 10)); if (pd) break; }
+          if (pd) { const old = payDoc(invDocs); if (old) { pd.months = { ...Object.fromEntries(Object.entries(old.months).filter(([m, x]) => x.f === 'A')), ...pd.months }; old.order.forEach(c => { if (!pd.order.includes(c)) pd.order.push(c); }); pd.last = pd.date = Object.keys(pd.months).filter(m => pd.months[m].f === 'A').sort().pop(); }
+            const rep = await addInv(pd, f), k = Object.keys(pd.months).filter(m => pd.months[m].f === 'A').length; gotTax = true; msgs.push(`Payslips: ${k} months to ${monthLabel(pd.last)}, net pay ${RC(paySum(pd.months[pd.last], 'ED') - paySum(pd.months[pd.last], 'DD'))}${rep ? ' (updated)' : ''}${pd.warn.length ? ' ⚠ ' + pd.warn.join('; ') : ''}`); continue; } }
         const fw = parseFinancialsWorkbook(rows, f.name);
         if (fw) { const rep = await addInv(fw, f); gotBs = true; msgs.push(`Financials workbook: balance sheet for ${fw.months[0]} to ${fw.months[fw.months.length - 1]}, ${fw.lines.length} lines${rep ? ' (replaced)' : ''}`); continue; }
         try { d = parseInvestSummary(rows); } catch (e) { d = parseContribWorkbook(rows); }
@@ -3863,7 +3870,7 @@ async function addFiles(files, folder) {
       }
     } catch (e) { msgs.push(f.name + ': ' + (e.message || e)); }
   }
-  if (gotBs && !gotBank && !gotInv && !gotRet && !gotRisk && !gotLiab) tab = 'bs'; else if (gotLiab && !gotBank && !gotInv && !gotRet && !gotRisk) tab = 'liab'; else if (gotRisk && !gotBank && !gotInv && !gotRet) tab = 'risk'; else if (gotRet && !gotBank && !gotInv) tab = 'ret'; else if (gotInv && !gotBank) tab = 'inv';
+  if (gotTax && !gotBank && !gotInv && !gotRet && !gotRisk && !gotLiab && !gotBs) tab = 'tax'; else if (gotBs && !gotBank && !gotInv && !gotRet && !gotRisk && !gotLiab) tab = 'bs'; else if (gotLiab && !gotBank && !gotInv && !gotRet && !gotRisk) tab = 'liab'; else if (gotRisk && !gotBank && !gotInv && !gotRet) tab = 'risk'; else if (gotRet && !gotBank && !gotInv) tab = 'ret'; else if (gotInv && !gotBank) tab = 'inv';
   if (folder) msgs.unshift(`Folder ${folder}: ${files.length} file${files.length > 1 ? 's' : ''} read${skipped ? `, ${skipped} other file${skipped > 1 ? 's' : ''} skipped` : ''}.`);
   refresh(); toast(msgs.join('\n'), folder ? 12000 : 8000);
 }
@@ -3960,6 +3967,221 @@ addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', async e => { e.preventDefault(); dc = 0; document.body.classList.remove('dragging'); const d = await droppedFiles(e.dataTransfer); addFiles(d.files, d.top); });
 let tt; function toast(t, ms) { const el = $('#toast'); el.style.whiteSpace = 'pre-line'; el.textContent = t; el.style.display = 'block'; clearTimeout(tt); if (ms) tt = setTimeout(() => el.style.display = 'none', ms); }
 
+// ---------- Tax Summary: payslips ("Per Employee Payslips" workbook), other income for tax and the estimated tax for the year ----------
+// Rates per SARS. A tax year runs from 1 March to the end of February; a year not listed yet uses the latest one (update after each Budget).
+const TAXR = {
+  2026: { b: [[0, 0, .18], [237100, 42678, .26], [370500, 77362, .31], [512800, 121475, .36], [673000, 179147, .39], [857900, 251258, .41], [1817000, 644489, .45]], reb: [17235, 9444, 3145], mtc: [364, 246], intx: [23800, 34500], ra: 350000 },
+  2027: { b: [[0, 0, .18], [245100, 44118, .26], [383100, 79998, .31], [530200, 125599, .36], [695800, 185215, .39], [887000, 259783, .41], [1878600, 666339, .45]], reb: [17820, 9765, 3249], mtc: [376, 254], intx: [23800, 34500], ra: 430000 }
+};
+const taxRates = T => { const ys = Object.keys(TAXR).map(Number), y = TAXR[T] ? T : T < Math.min(...ys) ? Math.min(...ys) : Math.max(...ys); return { ...TAXR[y], y }; };
+const taxYearOf = m => +m.slice(0, 4) + (+m.slice(5) >= 3 ? 1 : 0);
+const taxMonths = T => Array.from({ length: 12 }, (_, i) => { const k = 2 + i; return `${T - 1 + (k > 11 ? 1 : 0)}-${String(k % 12 + 1).padStart(2, '0')}`; });
+const PAYN = { 'CASH BASIC': 'Cash basic', 'CAR ALL FIXED': 'Car allowance (fixed)', 'HOUSING ALLOW': 'Housing allowance', 'TRAVELING ALLOW': 'Travelling allowance', 'MEDICAL PREFUND': 'Medical prefund', 'WATER & ELECT': 'Water & electricity', 'PROFESSIONAL AL': 'Professional allowance', 'PROF QUA ALLOW': 'Professional qualification allowance', 'RELOCATION ALLO': 'Relocation allowance', 'OVERTIME TRAINI': 'Overtime (training)', 'DISCOVERY MED': 'Discovery medical aid', 'SMI RETIRE FUND': 'SMI retirement fund', 'ADDITIONAL PENS': 'Additional pension', 'GROUP LIFE ASSU': 'Group life assurance', 'UNITED ASS. SA': 'United Ass. SA', 'NON PPE': 'Non PPE', 'SARS - AA88': 'SARS - AA88', PAYE: 'PAYE (tax)', UIF: 'UIF', 'TSA DEATH': 'TSA death', 'PER INC A': 'Per Inc A', 'PER INC B': 'Per Inc B', 'NOT LISTED': 'Other (in the total, no line of its own)' };
+const payName = c => { const t = c.replace(/^(ED|DD|CC)\s*-+\s*/i, '').trim(); return PAYN[t.toUpperCase()] || t.charAt(0).toUpperCase() + t.slice(1).toLowerCase(); };
+const paySec = c => (c.match(/^(ED|DD|CC)\s*-/i) || [])[1]?.toUpperCase();
+
+// Payslip workbook: found by its headings (Payroll Line Item, and a date above each month), so extra or moved columns do not matter
+function parsePayslips(rows, fileName, owner, todayISO) {
+  const txt = v => v == null ? '' : String(v).replace(/\s+/g, ' ').trim(), nn = v => typeof v === 'number' && isFinite(v) ? v : /^-?[\d, ]+(\.\d+)?$/.test(txt(v)) ? parseFloat(txt(v).replace(/[, ]/g, '')) : 0;
+  const hi = rows.findIndex(r => r && r.some(v => /^payroll line item$/i.test(txt(v)))); if (hi < 0) return null;
+  const H = rows[hi], lc = H.findIndex(v => /^payroll line item$/i.test(txt(v))), hc = re => H.findIndex(v => re.test(txt(v)));
+  const ym = v => { let d = null; if (v instanceof Date) d = v; else if (typeof v === 'number' && v > 30000 && v < 80000) d = new Date(Math.round((v - 25569) * 864e5)); else if (typeof v === 'string') { const a = v.match(/^(\d{4})-(\d{2})/); if (a) return `${a[1]}-${a[2]}`; const b = v.trim().match(/^([A-Za-z]{3})[a-z]*[ -]+(\d{4}|\d{2})$/); if (b) { const i = 'janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(b[1].toLowerCase()); if (i >= 0 && i % 3 === 0) return `${b[2].length === 2 ? '20' + b[2] : b[2]}-${String(i / 3 + 1).padStart(2, '0')}`; } } return d && !isNaN(d) ? new Date(d.getTime() + 432e5).toISOString().slice(0, 7) : null; };
+  const cols = [], had = new Set(); for (let c = lc + 1; c < H.length; c++) { const m = ym(H[c]); if (m && !had.has(m)) { had.add(m); let f = ''; for (let k = hi - 1; k >= Math.max(0, hi - 3) && !f; k--) { const t = txt((rows[k] || [])[c]); if (/^actual/i.test(t)) f = 'A'; else if (/^(budget|forecast|estimate)/i.test(t)) f = 'B'; } cols.push([c, m, f]); } }
+  if (!cols.length) throw new Error('no months found next to "Payroll Line Item"; each month needs a date in that heading row.');
+  // one person only: when the file holds more than one employee, only the owner's own rows are read and nothing of the others is kept
+  const cn = hc(/^employee (no|code|number)/i), cs = hc(/^surname$/i), cf = hc(/^(full names?|first names?|names?)$/i);
+  let L = []; for (let i = hi + 1; i < rows.length; i++) { const r = rows[i]; if (!r) continue; const code = txt(r[lc]); if (code && (paySec(code) || cn < 0 || txt(r[cn]))) L.push({ r, code, who: [cn, cs, cf].map(c => c < 0 ? '' : txt(r[c]).toUpperCase()) }); }
+  const keyW = x => x.who[0] || x.who.slice(1).join(' '), people = [...new Set(L.map(keyW).filter(Boolean))];
+  if (people.length > 1) { const w = String(owner || '').toUpperCase().split(/\s+/).filter(Boolean), mine = [...new Set(L.filter(x => w.length > 1 && x.who[1] === w[w.length - 1] && x.who[2].split(' ')[0].startsWith(w[0].slice(0, 3))).map(keyW))]; if (mine.length !== 1) throw new Error(`this file holds the payslips of ${people.length} employees and none could be matched to ${owner || 'your name'}. Use a file with your own payslips only.`); L = L.filter(x => keyW(x) === mine[0]); }
+  const cur = todayISO.slice(0, 7), order = [], months = {}, warn = [];
+  const totC = { e: /^total earnings$/i, d: /^total deductions$/i, n: /^nett? pay$/i, c: /^total company contributions?$/i };
+  for (const [c, m, f0] of cols) {
+    const l = {}; for (const x of L) { if (!paySec(x.code)) continue; const v = r2(nn(x.r[c])); if (!order.includes(x.code)) order.push(x.code); if (Math.abs(v) > 0.004) l[x.code] = r2((l[x.code] || 0) + v); }
+    const t = {}; for (const k in totC) { const x = L.find(y => totC[k].test(y.code)); if (x) t[k] = r2(nn(x.r[c])); }
+    if (!Object.keys(l).length) continue;
+    const f = f0 || (m <= cur ? 'A' : 'B'), sm = s => r2(Object.entries(l).filter(([k]) => paySec(k) === s).reduce((a, [, v]) => a + v, 0));
+    if (f === 'A' && m > cur) warn.push(`${monthLabel(m)} is marked Actual but lies ahead`);
+    if (f === 'B' && m < cur) warn.push(`${monthLabel(m)} is still marked Budget`);
+    // the payslip's own totals decide: a line the total leaves out is dropped, a difference shows on a line of its own
+    for (const [s, k] of [['ED', 'e'], ['DD', 'd'], ['CC', 'c']]) { if (!(t[k] > 0)) continue; let d = r2(t[k] - sm(s)); if (Math.abs(d) < 0.03) continue; const x = Object.keys(l).find(y => paySec(y) === s && Math.abs(l[y] + d) < 0.03 && Object.keys(l).some(z => z !== y && paySec(z) === s && l[z] === l[y])); if (x) { delete l[x]; continue; } const o = s + '-NOT LISTED'; if (!order.includes(o)) order.push(o); l[o] = d; if (taxYearOf(m) >= taxYearOf(cur) - 1) warn.push(`${monthLabel(m)}: the ${s === 'ED' ? 'earnings' : s === 'DD' ? 'deductions' : 'contributions'} lines differ ${RC(d)} from the total`); }
+    months[m] = { f, l };
+  }
+  const act = Object.keys(months).filter(m => months[m].f === 'A').sort(), last = act[act.length - 1]; if (!last) throw new Error('no actual months with amounts found.');
+  const lim = taxMonths(taxYearOf(last) + (last.slice(5) === '02' ? 1 : 0)).pop(); for (const m of Object.keys(months)) if (months[m].f === 'B' && m > lim) delete months[m];
+  return { kind: 'bs-pay', key: 'PAYSLIPS', date: last, last, order, months, warn, items: [{ inst: 'Payslips', acct: 'Per Employee' }] };
+}
+const taxMe = o => { const x = ownerFor(o), f = String(ownerName || DEFAULT_NAME || '').trim().split(/\s+/)[0]; return x === DEFAULT_OWNER || (f && x.toLowerCase() === f.toLowerCase()); };
+const payDoc = docs => docs.find(d => d.kind === 'bs-pay') || null, taxDoc = docs => docs.find(d => d.kind === 'bs-tax') || null;
+const paySum = (mo, s) => mo ? Object.entries(mo.l).reduce((a, [k, v]) => a + (paySec(k) === s ? v : 0), 0) : 0;
+const payGet = (mo, re) => mo ? Object.entries(mo.l).reduce((a, [k, v]) => a + (re.test(k) ? v : 0), 0) : 0;
+const PRE = { sub: /^ED\s*-+\s*SUBSIST/i, car: /^ED\s*-+\s*(CAR|TRAVEL)/i, paye: /^DD\s*-+\s*(PAYE|ADDITIONAL TAX)/i, retC: /^CC\s*-+\s*(SMI RETIRE|FUNDS @|PENSION|PROVIDENT|RETIRE)/i, retD: /^DD\s*-+\s*(SMI RETIRE|FUNDS @|ADDITIONAL PENS|PENSION|PROVIDENT|RETIRE)/i, medC: /^CC\s*-+\s*(DISCOVERY|SIZWE|MEDICAL)/i, glaC: /^CC\s*-+\s*(GROUP LIFE|DISABILITY|DEATH)/i };
+
+// Interest for the tax year per account of the owner: earned so far, and carried on at the last full month's daily rate to the end of the tax year
+function taxInterest(T, all, docs, todayISO) {
+  const ms = new Set(taxMonths(T)), free = new Set(); docs.forEach(d => (d.items || []).forEach(i => { if (/tax[- ]free/i.test(i.type || '') || /tax[- ]free/i.test(i.product || '')) free.add(String(i.acct).replace(/\s/g, '')); }));
+  const A = {}; for (const t of all) { if (!t.inv || !ms.has(t.m) || !/^Interest · /.test(t.cat)) continue; const own = (t.cat.match(/\(([^()]*)\)$/) || [])[1]; if (!taxMe(own)) continue; const a = A[t.cat] = A[t.cat] || { cat: t.cat, acct: t.acct, free: [...free].some(f => t.acct.endsWith(f)), ytd: 0, m: {} }; a.ytd += t.amt; a.m[t.m] = (a.m[t.m] || 0) + t.amt; }
+  // carried on from the last day that has interest (a month without bank statements has none yet) to the end of the tax year
+  const L = Object.values(A), cur = todayISO.slice(0, 7), eom = m => Date.UTC(+m.slice(0, 4), +m.slice(5), 0), lm = L.flatMap(a => Object.keys(a.m)).sort().pop(), thru = !lm ? 0 : lm === cur ? Date.parse(todayISO + 'T00:00:00Z') : eom(lm), left = lm ? Math.max(0, Math.round((eom(`${T}-02`) - thru) / 864e5)) : 0;
+  const pm = !lm ? '' : lm === cur && lm.slice(5) !== '03' ? new Date(eom(lm) - 40 * 864e5).toISOString().slice(0, 7) : lm, dim = pm ? new Date(pm === cur ? thru : eom(pm)).getUTCDate() : 1;
+  L.forEach(a => { a.rest = left ? (a.m[pm] != null ? a.m[pm] / dim : a.m[lm] ? a.m[lm] / new Date(thru).getUTCDate() : 0) * left : 0; });
+  return { rows: L.sort((a, b) => b.ytd - a.ytd), taxable: L.filter(a => !a.free).reduce((s, a) => s + a.ytd, 0), rest: L.filter(a => !a.free).reduce((s, a) => s + a.rest, 0), free: L.filter(a => a.free).reduce((s, a) => s + a.ytd, 0) };
+}
+const TAX_IN = [
+  ['travel', 'Travel claim against the car allowance (logbook)', 'R'], ['medFees', 'Medical scheme contributions (leave empty: 2 × employer share on the payslips)', 'R'], ['medOop', 'Medical and disability costs not paid by the scheme', 'R'], ['members', 'People on the medical scheme', 'n'], ['disab', 'Disability confirmed on form ITR-DD (you, spouse or child)', 'yn'],
+  ['interest', 'Interest per IT3(b) certificates (leave empty: from your statements)', 'R'], ['intOther', 'Other interest not in this app', 'R'], ['cg', 'Capital gain left after the annual exclusion', 'R'], ['other', 'Other taxable income (net)', 'R'], ['prov1', 'Provisional tax paid: 1st period', 'R'], ['prov2', 'Provisional tax paid: 2nd period', 'R'], ['age', 'Age at the end of the tax year', 'n']];
+function taxYearCalc(T, docs, all, todayISO) {
+  const pay = payDoc(docs), X = taxDoc(docs), inp = (X && X.years && X.years[T]) || {}, R = taxRates(T); if (!pay) return null;
+  const ms = taxMonths(T), A = ms.filter(m => pay.months[m] && pay.months[m].f === 'A'); if (!A.length && !ms.some(m => pay.months[m])) return null;
+  const lastA = A[A.length - 1] || pay.last, base = pay.months[lastA];
+  const B = ms.filter(m => m > lastA && !A.includes(m)), mo = m => pay.months[m] || base, noBud = B.filter(m => !pay.months[m]); // a month without a budget: taken as the last payslip
+  const S = (f, L) => L.reduce((a, m) => a + f(mo(m)), 0), fl = Math.floor, n0 = v => +v || 0;
+  const earn = x => paySum(x, 'ED') - payGet(x, PRE.sub), get = re => x => payGet(x, re);
+  const line = f => ({ a: S(f, A), t: S(f, ms.filter(m => A.includes(m) || B.includes(m))) });
+  const E = line(earn), RC1 = line(get(PRE.retC)), MC = line(get(PRE.medC)), GL = line(get(PRE.glaC)), CAR = line(get(PRE.car)), RD = line(get(PRE.retD));
+  const irp = { a: fl(E.a) + fl(RC1.a) + fl(MC.a) + fl(GL.a), t: fl(E.t) + fl(RC1.t) + fl(MC.t) + fl(GL.t) };
+  const I = taxInterest(T, all, docs, todayISO), age = n0(inp.age), hasI = inp.interest != null && inp.interest !== '';
+  const intT = hasI ? n0(inp.interest) : fl(I.taxable + I.rest + n0(inp.intOther)), intA = hasI ? n0(inp.interest) : fl(I.taxable), ex = Math.min(age >= 65 ? R.intx[1] : R.intx[0], intT);
+  const cg = n0(inp.cg) * 0.4, oth = n0(inp.other), trav = Math.min(n0(inp.travel), CAR.t);
+  const inc = irp.t + (intT - ex) + cg + oth, raD = Math.min(R.ra, 0.275 * (inc - cg - trav), RC1.t + RD.t || Infinity), ti = Math.max(0, inc - raD - trav);
+  const br = R.b.filter(b => ti > b[0]).pop() || R.b[0], tax = br[1] + (ti - br[0]) * br[2];
+  const reb = R.reb[0] + (age >= 65 ? R.reb[1] : 0) + (age >= 75 ? R.reb[2] : 0), nM = inp.members == null || inp.members === '' ? 1 : n0(inp.members), mtc = MC.t || n0(inp.medFees) ? (Math.min(2, nM) * R.mtc[0] + Math.max(0, nM - 2) * R.mtc[1]) * 12 : 0;
+  const feesAuto = inp.medFees == null || inp.medFees === '', fees = feesAuto ? 2 * MC.t : n0(inp.medFees), oop = n0(inp.medOop), dis = !!inp.disab, k3 = dis || age >= 65;
+  const amtc = r2(k3 ? Math.max(0, fees - 3 * mtc + oop) * 0.333 : 0.25 * Math.max(0, fees - 4 * mtc + oop - 0.075 * ti));
+  const due = Math.max(0, tax - reb - mtc - amtc), payeA = S(get(PRE.paye), A), payeBud = S(get(PRE.paye), B);
+  // tax still to be deducted: the last payslip's PAYE, plus the top rate on whatever the month earns above (or below) that payslip
+  const tb = x => earn(x), payeE = B.reduce((a, m) => a + Math.max(0, payGet(base, PRE.paye) + br[2] * (tb(mo(m)) - tb(base))), 0), prov = n0(inp.prov1) + n0(inp.prov2);
+  const hasB = B.some(m => pay.months[m]), res = r2(due - payeA - payeE - prov), resB = r2(due - payeA - payeBud - prov);
+  return { T, R, inp, A, B, noBud, lastA, E, RC1, MC, GL, CAR, RD, irp, I, intA, intT, hasI, ex, cg, oth, inc, raD, trav, ti, br, tax, reb, mtc, nM, fees, feesAuto, oop, dis, k3, amtc, due, payeA, payeE, payeBud, prov, res, resB, hasB, eff: ti ? due / (irp.t + intT + oth) : 0, est: B.length > 0 };
+}
+function taxModel(docs, all, todayISO) {
+  const pay = payDoc(docs); if (!pay) return null;
+  const T = Math.max(taxYearOf(todayISO.slice(0, 7)), taxYearOf(pay.last)), c = taxYearCalc(T, docs, all, todayISO) || taxYearCalc(taxYearOf(pay.last), docs, all, todayISO); if (!c) return null;
+  const p = taxYearCalc(c.T - 1, docs, all, todayISO);
+  return { T: c.T, pay, cur: c, prev: p && p.A.length === 12 && Object.keys(p.inp).length ? p : null };
+}
+const nextFeb = T => { const d = new Date(Date.UTC(T, 2, 0)); while (d.getUTCDay() === 0 || d.getUTCDay() === 6) d.setUTCDate(d.getUTCDate() - 1); return `${d.getUTCDate()} February ${T}`; };
+// Lines of the calculation, shared by the page, the PDF and the Excel sheet
+function taxLines(M) {
+  const c = M.cur, p = M.prev, pc = v => (v * 100).toFixed(v * 1000 % 10 ? 1 : 0) + '%', ml = monthLabel, L = [], q = (l, k, f, g, why, o) => L.push({ l, k, prev: p ? f(p) : null, ytd: g ? g(c) : null, v: f(c), why, ...o });
+  const bs = c.B.length ? `${ml(c.B[0])}${c.B.length > 1 ? ' to ' + ml(c.B[c.B.length - 1]) : ''}` : '';
+  q('Earnings without the subsistence allowance', 'e', x => Math.floor(x.E.t), x => Math.floor(x.E.a), c.B.length ? `Payslips to ${ml(c.lastA)}${c.hasB ? `, your payroll budget for ${bs}` : ''}${c.noBud.length ? `; ${c.noBud.map(ml).join(', ')} taken as the last payslip` : ''}` : 'Payslips');
+  q('Employer retirement fund contributions', 'e', x => Math.floor(x.RC1.t), x => Math.floor(x.RC1.a), 'Payslips; a taxable fringe benefit');
+  q('Employer medical aid contributions', 'e', x => Math.floor(x.MC.t), x => Math.floor(x.MC.a), 'Payslips; a taxable fringe benefit');
+  q('Employer group life and disability cover', 'e', x => Math.floor(x.GL.t), x => Math.floor(x.GL.a), 'Payslips; a taxable fringe benefit');
+  q('Taxable earnings (as on the IRP5)', 't', x => x.irp.t, x => x.irp.a, '');
+  q('Interest earned', 'e', x => x.intT, x => x.intA, c.hasI ? 'Your IT3(b) certificates' : `Your own taxable deposits: earned to date${c.est ? ' and carried on to the end of February' : ''}${+c.inp.intOther ? ', plus other interest' : ''}. Tax-free accounts are left out`);
+  q('Interest exemption', 'd', x => -x.ex, null, `First ${R0(c.R.intx[+c.inp.age >= 65 ? 1 : 0])} of South African interest`);
+  q('Taxable capital gain (40% included)', 'e', x => x.cg, null, +c.inp.cg ? 'Your tax input below' : 'No gain above the annual exclusion entered');
+  if (c.oth || (p && p.oth)) q('Other taxable income', 'e', x => x.oth, null, 'Your tax input below');
+  q('Total income', 't', x => x.inc, null, '');
+  q('Retirement fund contributions', 'd', x => -x.raD, null, `Limited to 27.5% of income, at most ${R0(c.R.ra)} a year. More than that carries over to later years`);
+  q('Travel claim against the car allowance', 'd', x => -x.trav, null, `Logbook × SARS cost table; never more than the allowance (${R0(c.CAR.t)})`);
+  q('Taxable income', 'T', x => x.ti, null, '');
+  q('Tax per the SARS table', 'e', x => x.tax, null, `${R0(c.br[1])} + ${pc(c.br[2])} above ${R0(c.br[0])}${c.R.y !== c.T ? ` (rates of ${c.R.y}, the latest loaded)` : ''}`);
+  q('Primary rebate', 'd', x => -x.reb, null, +c.inp.age >= 65 ? 'Including the rebate for 65 and older' : 'Younger than 65');
+  q('Medical scheme fees tax credit', 'd', x => -x.mtc, null, `${c.nM} ${c.nM === 1 ? 'person' : 'people'} on the scheme × 12 months`);
+  q('Additional medical expenses tax credit', 'd', x => -x.amtc, null, c.k3 ? `33.3% × (contributions ${R0(c.fees)}${c.feesAuto ? ' (2 × employer share)' : ''} − 3 × credit ${R0(3 * c.mtc)} + own costs ${R0(c.oop)})${c.dis ? '; disability confirmed on form ITR-DD' : ''}` : '25% × (contributions − 4 × credit + own costs − 7.5% of taxable income)');
+  q('Tax for the year', 'T', x => x.due, null, `${pc(c.eff)} of earnings and interest`);
+  q('PAYE deducted so far', 'd', x => -x.payeA, x => -x.payeA, c.A.length ? `Payslips ${ml(c.A[0])} to ${ml(c.lastA)}` : '');
+  if (c.B.length) q('PAYE still to be deducted', 'd', x => -x.payeE, null, `${bs}: PAYE of ${ml(c.lastA)}, plus ${pc(c.br[2])} on what each month earns above that`);
+  q('Provisional tax paid', 'd', x => -x.prov, null, 'Your tax inputs below');
+  q(c.res >= 0 ? 'Estimated tax payable to SARS' : 'Estimated refund from SARS', 'R', x => x.res, null, 'After your return (ITR12) is assessed');
+  if (c.B.length && c.hasB && Math.abs(c.res - c.resB) > 1) q(`${c.resB >= 0 ? 'Payable' : 'Refund'} if ${bs} PAYE is only what your budget shows`, 'n', x => x === c ? x.resB : null, null, `Your payroll budget holds ${R0(c.payeBud)} of PAYE for ${bs}; at ${pc(c.br[2])} it should be about ${R0(c.payeE)}`);
+  return L;
+}
+// month-by-month lines
+function taxGrid(M, all) {
+  const pay = M.pay, bankM = [...new Set(all.map(t => t.m))].sort(), months = Object.keys(pay.months).sort(), V = f => months.map(f), mo = m => pay.months[m];
+  const rows = s => pay.order.filter(c => paySec(c) === s).map(c => ({ l: payName(c), vals: V(m => mo(m).l[c] || 0), code: c })).filter(r => r.vals.some(v => v));
+  const tot = s => V(m => paySum(mo(m), s)), by = f => { const o = {}; all.forEach(t => { if (f(t)) (o[t.cat] = o[t.cat] || {})[t.m] = (o[t.cat][t.m] || 0) + t.amt; }); return Object.entries(o).map(([cat, v]) => ({ l: cat, cat, vals: V(m => v[m] == null ? (bankM.includes(m) ? 0 : null) : r2(v[m])) })).filter(r => r.vals.some(v => v)); };
+  const E = tot('ED'), D = tot('DD'), C = tot('CC'), net = E.map((v, i) => v - D[i]), sal = by(t => t.cat === 'Salary' && t.type !== 'inv')[0], own = t => taxMe((t.cat.match(/\(([^()]*)\)$/) || [])[1]);
+  const neg = rs => rs.map(r => ({ ...r, vals: r.vals.map(v => v == null ? null : -v) }));
+  const top = rs => { const w = r => /^Interest · /.test(r.l) ? 0 : /^Dividends · /.test(r.l) ? 1 : 2, tt = r => r.vals.reduce((a, b) => a + (b || 0), 0); return rs.sort((a, b) => w(a) - w(b) || tt(b) - tt(a)); };
+  return { months, est: V(m => mo(m).f === 'B'), E: rows('ED'), D: rows('DD'), C: rows('CC'), tE: E, tD: D, tC: C, net, ctc: E.map((v, i) => v + C[i]), sal: sal ? sal.vals : null, diff: sal ? sal.vals.map((v, i) => v == null || !v || mo(months[i]).f === 'B' ? null : r2(v - net[i])) : null,
+    oth: top(by(t => (t.inv && own(t)) || (!t.inv && /^(Rental income|Interest, rebates)/.test(t.cat)))), pays: neg(by(t => !t.inv && /^(Retirement Annuities|Medical, dental)/.test(t.cat))).concat(by(t => t.cat === 'Medical aid refunds')) };
+}
+// income seen in the app that is not in the estimate: shown so that the user can decide
+function taxOpen(M, all, inv) {
+  const ms = new Set(taxMonths(M.T)), o = [], s = re => all.filter(t => !t.inv && ms.has(t.m) && re.test(t.cat)).reduce((a, t) => a + t.amt, 0), rent = s(/^Rental income/);
+  if (rent > 1) o.push({ l: 'Rental income received', v: rent, w: 'to date. Rent is normally taxable after its costs' });
+  (inv ? inv.rows : []).filter(r => /private/i.test(r.type) && r.rate > 0 && r.capital > 0 && taxMe(r.owner)).forEach(r => o.push({ l: `${r.inst}: interest on ${R0(r.capital)} at ${(r.rate * 100).toFixed(0)}%`, v: r.capital * r.rate, w: 'a year. Interest on private loans is normally taxable' }));
+  return o;
+}
+var taxState = (() => { try { const v = JSON.parse(localStorage.getItem('tax-view-v1') || 'null'); if (v && v.show) return v; } catch (e) { } return { sel: 'T', months: null, show: { amt: true, vr: false, vp: false, tot: true, avg: true, lva: true } }; })();
+const taxSave = () => { try { localStorage.setItem('tax-view-v1', JSON.stringify(taxState)); } catch (e) { } };
+function taxPick(M, G) { const s = taxState.sel, ty = t => G.months.filter(m => taxYearOf(m) === t); let r = s === 'P' ? ty(M.T - 1) : s === 'A' ? ty(M.T).filter(m => M.pay.months[m].f === 'A') : s === '12' ? G.months.filter(m => M.pay.months[m].f === 'A').slice(-12) : s === 'c' ? G.months.filter(m => (taxState.months || []).includes(m)) : ty(M.T); return r; }
+function taxView() {
+  if (!TAX) return `<div class="inv-empty"><h2>No payslips loaded yet</h2><p>Drop the workbook <b>Per Employee Payslips</b> onto this page, or use <b>+ Data Input</b>. The app finds the column <b>Payroll Line Item</b> and the date above each month, and reads the months marked <b>Actual</b> and <b>Budget</b>.</p><p>Load the newest copy each month: it replaces the months it holds, so nothing is counted twice.</p></div>`;
+  const M = TAX, c = M.cur, G = taxGrid(M, TXALL), sel = taxPick(M, G), idx = sel.map(m => G.months.indexOf(m)), k = sel.length, sh = taxState.show, LVA = sh.lva && k > 1;
+  const dd = (key, label, body) => `<details class="dd" data-dd="${key}"${cfOpen === key ? ' open' : ''}><summary>${label} ▾</summary><div class="ddp">${body}</div></details>`, per = ['amt', 'vr', 'vp'].filter(x => sh[x]);
+  const qs1 = [['T', `Tax year ${M.T}`], ['A', 'To date'], ['P', `Tax year ${M.T - 1}`], ['12', 'Last 12']];
+  const bar = `<div class="cfbar">${dd('txp', `Periods <span class="cv">${taxState.sel === 'c' ? k + ' months' : esc((qs1.find(x => x[0] === taxState.sel) || qs1[0])[1])}</span>`, `<div class="ddact">${qs1.map(([v, l]) => `<button type="button" data-txset="${v}">${esc(l)}</button>`).join('')}</div>` + G.months.slice().reverse().map(m => `<label class="ddi"><input type="checkbox" data-txm="${m}"${sel.includes(m) ? ' checked' : ''}> ${esc(mlab(m))}${M.pay.months[m].f === 'B' ? ' <small class="muted">budget</small>' : ''}</label>`).join(''))}${dd('txc', `Columns <span class="cv">${per.length + ['tot', 'avg'].filter(x => sh[x]).length + (sh.lva ? 1 : 0)} shown</span>`, CF_COLS.map(([x, l]) => `<label class="ddi"><input type="checkbox" data-txc="${x}"${sh[x] ? ' checked' : ''}> ${esc(l)}</label>`).join(''))}</div>`;
+  const cols = 1 + k * per.length + (sh.tot ? 1 : 0) + (sh.avg ? 1 : 0) + (LVA ? 1 : 0), bud = i => G.est[i];
+  const la = (() => { const a = idx.filter(i => !bud(i)); return a.length ? a[a.length - 1] : idx[k - 1]; })();
+  const th = '<thead><tr><th>Item</th>' + idx.map(i => per.map(x => x === 'amt' ? `<th>${esc(mlab(G.months[i]))}${bud(i) ? '<small>budget</small>' : ''}</th>` : `<th class="vh">${x === 'vr' ? 'Var R' : 'Var %'}<small>${esc(mlab(G.months[i]))}</small></th>`).join('')).join('') + (sh.tot ? '<th>Total</th>' : '') + (sh.avg ? '<th>Average</th>' : '') + (LVA ? `<th class="vh">Latest vs avg<small>${esc(mlab(G.months[la]))} vs ${k} mo</small></th>` : '') + '</tr></thead>';
+  const cells = (v, kind, cat) => { const X = idx.map(i => v[i]), hv = X.filter(x => x != null), t = hv.reduce((a, b) => a + b, 0), av = hv.length ? t / hv.length : 0;
+    const col = d => d > 0.5 ? (kind === 'in' ? 'in-up' : kind === 'out' ? 'out-up' : '') : '';
+    return idx.map(i => { const x = v[i], pv = i ? v[i - 1] : null, d = x != null && pv != null ? x - pv : null, p = d == null ? null : pct(x, pv); return per.map(y => y === 'amt' ? `<td class="${x < 0 ? 'neg ' : ''}${bud(i) ? 'bs-file ' : ''}${cat && x ? 'click' : ''}"${cat && x ? ` data-c="${esc(cat)}" data-m="${G.months[i]}"` : ''} data-tip="${esc(x == null ? 'No bank statement loaded for this month' : RC(x) + (d == null ? '' : `\nvs previous month: ${R0(d)}${p == null ? '' : ` (${P(p)})`}`))}">${x == null ? '' : x ? esc(R0(x)) : '–'}</td>` : y === 'vr' ? `<td class="vc ${col(d)}${d < 0 ? ' neg' : ''}">${d == null ? '–' : Math.abs(d) < 0.5 ? '0' : esc(R0(d))}</td>` : `<td class="vc ${col(d)}">${p == null ? '–' : esc(P(p))}</td>`).join(''); }).join('') + (sh.tot ? `<td class="tc" data-tip="${esc(RC(t))}">${esc(R0(t))}</td>` : '') + (sh.avg ? `<td class="tc">${esc(R0(av))}</td>` : '') + (LVA ? (() => { const x = v[la], d = x == null ? 0 : x - av, p = x != null && Math.abs(av) > 0.5 ? d / Math.abs(av) : null; return `<td class="vc ${col(d)}">${p == null ? '–' : esc(P(p))}</td>`; })() : ''); };
+  const sec = (t, rs, kind, tot, tl, note) => `<tr class="sec"><td colspan="${cols}">${t}</td></tr>` + rs.filter(r => idx.some(i => r.vals[i])).map((r, j) => `<tr${j % 2 ? ' class="band"' : ''}><td>${esc(r.l)}</td>${cells(r.vals, kind, r.cat)}</tr>`).join('') + (tot ? `<tr class="tot"><td>${tl}</td>${cells(tot, kind)}</tr>` : '');
+  const okD = G.diff && idx.every(i => G.diff[i] == null || Math.abs(G.diff[i]) < 0.01);
+  const grid = !k || (!per.length && !sh.tot && !sh.avg) ? '<p class="muted">Tick at least one period and one column.</p>' : `<div class="scroll"><table class="cft">${th}<tbody>` + sec('Earnings on the payslip', G.E, 'in', G.tE, 'Total earnings') + sec('Deductions on the payslip', G.D, 'out', G.tD, 'Total deductions') + `<tr class="net"><td>Net pay</td>${cells(G.net, 'in')}</tr>`
+    + (G.sal ? sec('Check against your bank statements', [{ l: 'Salary paid into the bank', vals: G.sal, cat: 'Salary' }], null) + `<tr class="tot"><td>Difference from net pay ${okD ? '<span class="ok">✓</span>' : '<span class="bad">⚠</span>'}</td>${cells(G.diff, null)}</tr>` : '')
+    + sec('Paid by your employer on top of your pay', G.C, null, G.tC, 'Total employer contributions') + `<tr class="net"><td>Total cost to company</td>${cells(G.ctc, null)}</tr>`
+    + (G.oth.length ? sec('Other income (from your statements)', G.oth, 'in') : '') + (G.pays.length ? sec('Payments that count for tax (from your bank accounts)', G.pays, null) : '') + '</tbody></table></div>';
+  // the calculation
+  const L = taxLines(M), hasP = !!M.prev, f = v => v == null ? '' : v < 0 ? '(' + R0(-v) + ')' : Math.abs(v) < 0.5 ? '–' : R0(v), cl = { t: 'tot', T: 'net', R: 'net', e: '', d: '', n: 'band' };
+  const calc = `<div class="scroll"><table class="cft txcalc"><thead><tr><th>Estimated tax</th>${hasP ? `<th>Tax year ${M.T - 1}<small>${M.prev.inp.assessed ? 'as assessed' : 'calculated'}</small></th>` : ''}<th>To date<small>${esc(mlab(c.lastA))}</small></th><th>Tax year ${M.T}<small>${c.est ? 'estimate' : 'full year'}</small></th><th style="text-align:left">How it is worked out</th></tr></thead><tbody>` + L.map(x => `<tr class="${cl[x.k]}"><td>${esc(x.l)}</td>${hasP ? `<td>${esc(f(x.prev))}</td>` : ''}<td>${esc(f(x.ytd))}</td><td><b>${esc(f(x.v))}</b></td><td class="why">${esc(x.why)}</td></tr>`).join('') + '</tbody></table></div>';
+  const op = taxOpen(M, TXALL, INV), mr = c.br[2], done = c.inp.prov2 != null && c.inp.prov2 !== '' && +c.inp.prov2 > 0;
+  const flags = []; if (c.est && !done && new Date().toISOString().slice(0, 10) <= `${M.T}-02-28`) flags.push(`<b>Second provisional return (IRP6), due by ${nextFeb(M.T)}:</b> estimate at least 80% of your final taxable income to avoid the under-estimation penalty, so not less than ${esc(R0(c.ti * 0.8))} on these figures.`);
+  op.forEach(o => flags.push(`<b>${esc(o.l)}</b>: ${esc(R0(o.v))} ${esc(o.w)}. It is <b>not in this estimate</b>; at ${Math.round(mr * 100)}% it could add up to ${esc(R0(o.v * mr))} of tax. Add it under "Other taxable income" if it is yours to declare.`));
+  (M.pay.warn || []).forEach(w => flags.push('Payslips: ' + esc(w) + '.')); if (G.diff) idx.forEach(i => { if (G.diff[i] != null && Math.abs(G.diff[i]) >= 0.01) flags.push(`${esc(mlab(G.months[i]))}: the salary in the bank differs ${esc(RC(G.diff[i]))} from the net pay on the payslip.`); });
+  const form = `<details class="inotes" data-keep="txi"${taxState.form ? ' open' : ''}><summary>Tax inputs for ${M.T} (what your payslips and statements cannot show)</summary><p class="note">These stay as they are until you change them. Replace the estimates when your tax certificates arrive.</p><div class="txform">${TAX_IN.map(([id, l, ty]) => { const v = c.inp[id], nt = (c.inp.notes || {})[id]; return `<label><span class="fl">${esc(l)}</span>${ty === 'yn' ? `<select data-txi="${id}"><option value="">No</option><option value="1"${v ? ' selected' : ''}>Yes</option></select>` : `<input data-txi="${id}" inputmode="decimal" value="${v == null ? '' : esc(v)}">`}${nt ? `<small>${esc(nt)}</small>` : ''}</label>`; }).join('')}</div></details>`;
+  const kpi = (l, v, s) => `<div class="ikpi"><span>${esc(l)}</span><b>${esc(v)}</b><i>${esc(s || '')}</i></div>`;
+  return `<div class="ikpis">${kpi(`${c.est ? 'Estimated ' : ''}${c.res >= 0 ? 'tax payable' : 'tax refund'} · Tax year ${M.T}`, R0(Math.abs(c.res)), c.hasB && Math.abs(c.res - c.resB) > 1 ? `${R0(Math.abs(c.resB))} ${c.resB >= 0 ? 'payable' : 'refund'} on budgeted PAYE` : '')}${kpi('Taxable income', R0(c.ti), c.est ? 'full-year estimate' : '')}${kpi('Tax for the year', R0(c.due), (c.eff * 100).toFixed(1) + '% of income')}${kpi('PAYE deducted to date', R0(c.payeA), 'to ' + mlab(c.lastA))}${kpi('Net pay', R0(G.net[G.months.indexOf(M.pay.last)]), mlab(M.pay.last))}</div>`
+    + bar + grid + `<p class="note">From your payslips, line for line. Months marked budget (italic) come from the budget columns of the same workbook and are replaced by the payslip once the month is marked Actual there. ${G.sal ? 'The salary check compares each payslip with the deposit in your bank account. ' : ''}Click a bank amount to see its transactions.</p>`
+    + `<h2 style="margin-top:30px">Estimated tax for the year ending February ${M.T}</h2><p class="note" style="margin:0 0 10px">An estimate to plan with, not a tax return. Rates: SARS, tax year ${c.R.y}.</p>` + calc + (flags.length ? `<div class="flags"><h2>To check</h2><ul>${flags.map(x => `<li>${x}</li>`).join('')}</ul></div>` : '') + form;
+}
+async function taxInput(id, val) {
+  const T = TAX.T; let d = taxDoc(invDocs); d = d ? JSON.parse(JSON.stringify(d)) : { kind: 'bs-tax', key: 'TAX', years: {}, items: [{ inst: 'Tax inputs', acct: '' }] };
+  const y = d.years[T] = d.years[T] || {}, t = String(val).replace(/[R\s,]/g, ''); if (id === 'disab') y.disab = !!t; else if (t === '') delete y[id]; else { const v = parseFloat(t); if (!isFinite(v)) { toast('Type an amount, for example 25000', 3000); renderView(); return; } y[id] = v; }
+  if (y.notes) delete y.notes[id]; await addInv(d, { name: 'Tax inputs' }); refresh(); toast('Saved. The estimate is updated.', 2500);
+}
+// a new tax year starts with last year's personal settings (not its amounts)
+function taxCarry() { const d = taxDoc(invDocs), T = taxYearOf(new Date().toISOString().slice(0, 7)); if (!d || !d.years || d.years[T] || !d.years[T - 1]) return; const p = d.years[T - 1]; d.years[T] = { members: p.members, disab: p.disab, age: p.age != null ? p.age + 1 : undefined, travel: p.travel, medOop: p.medOop, notes: { travel: `Last year's amount; replace it from the ${T} logbook`, medOop: "Last year's amount; replace it" } }; }
+$('#view').addEventListener('click', e => { const b = e.target.closest('[data-txset]'); if (b) { taxState.sel = b.dataset.txset; cfOpen = 'txp'; taxSave(); const y = scrollY; renderView(); scrollTo(0, y); return; } const s = e.target.closest('details[data-keep="txi"] > summary'); if (s) taxState.form = !s.parentElement.open; }, true);
+$('#view').addEventListener('change', e => { const t = e.target, d = t.dataset || {}; if (d.txi) { taxState.form = true; taxInput(d.txi, t.value); return; } if (!d.txm && !d.txc) return; cfOpen = t.closest('details').dataset.dd;
+  if (d.txc) taxState.show[d.txc] = t.checked; else { const G = taxGrid(TAX, TXALL), cur = new Set(taxPick(TAX, G)); t.checked ? cur.add(d.txm) : cur.delete(d.txm); taxState.sel = 'c'; taxState.months = [...cur].sort(); } taxSave(); const y = scrollY; renderView(); scrollTo(0, y); });
+// ---- PDF pages
+function taxPdf(doc, h) {
+  const { M: MG, W, page, LOGO, NAVY, SEC, BAND, NEG } = h, M = TAX, c = M.cur, G = taxGrid(M, TXALL), sel = taxPick(M, G), idx = sel.map(m => G.months.indexOf(m)), rr = v => v == null ? '' : Math.abs(v) < 0.5 ? '-' : (v < 0 ? '-' : '') + 'R ' + Math.round(Math.abs(v)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' '), cln = s => String(s).replace(/−/g, '-').replace(/[\u00a0\u202f]/g, ' ');
+  if (idx.length) { page('Tax Summary: payslips, line for line', 'Amounts in Rand. Months marked "budget" are estimates from the payroll budget.');
+    const b = [], mt = [], n = idx.length, row = (l, v, m) => { const X = idx.map(i => v[i]), hv = X.filter(x => x != null), t = hv.reduce((a, q) => a + q, 0); b.push([cln(l), ...X.map(rr), rr(t), rr(hv.length ? t / hv.length : 0)]); mt.push(m || {}); }, sec = (t, rs, tot, tl) => { b.push([{ content: t, colSpan: n + 3 }]); mt.push({ sec: 1 }); rs.filter(r => idx.some(i => r.vals[i])).forEach((r, j) => row(r.l, r.vals, { band: j % 2 })); if (tot) row(tl, tot, { tot: 1 }); };
+    sec('EARNINGS', G.E, G.tE, 'Total earnings'); sec('DEDUCTIONS', G.D, G.tD, 'Total deductions'); row('Net pay', G.net, { grand: 1 }); if (G.sal) { row('Salary paid into the bank', G.sal); row('Difference', G.diff); } sec('PAID BY YOUR EMPLOYER', G.C, G.tC, 'Total employer contributions'); row('Total cost to company', G.ctc, { grand: 1 }); if (G.oth.length) sec('OTHER INCOME (from your statements)', G.oth); if (G.pays.length) sec('PAYMENTS THAT COUNT FOR TAX (from your bank accounts)', G.pays);
+    const fs = b.length > 52 ? 5 : 5.8; doc.autoTable({ head: [['Item', ...sel.map(m => mlab(m) + (M.pay.months[m].f === 'B' ? '\nbudget' : '')), 'Total', 'Average']], body: b, startY: MG + 13, margin: { top: LOGO ? 22 : 10, left: MG, right: MG, bottom: 14 }, theme: 'grid', styles: { fontSize: fs, cellPadding: { top: b.length > 52 ? 0.25 : 0.45, bottom: b.length > 52 ? 0.25 : 0.45, left: 0.9, right: 0.9 }, lineColor: [210, 218, 226], lineWidth: 0.1, halign: 'right' }, headStyles: { fillColor: NAVY, textColor: 255, halign: 'center' }, columnStyles: { 0: { halign: 'left', cellWidth: 50 } }, didParseCell: d => { if (d.section !== 'body') return; const m = mt[d.row.index]; if (m.sec) { d.cell.styles.fillColor = SEC; d.cell.styles.fontStyle = 'bold'; d.cell.styles.halign = 'left'; } else if (m.band) d.cell.styles.fillColor = BAND; if (m.tot || m.grand) d.cell.styles.fontStyle = 'bold'; if (m.grand) d.cell.styles.fillColor = SEC; if (d.column.index && String(d.cell.raw).startsWith('-R')) d.cell.styles.textColor = NEG; } }); }
+  page(`Tax Summary: estimated tax, year ending February ${M.T}`, `An estimate to plan with, not a tax return. Rates: SARS, tax year ${c.R.y}.`);
+  const L = taxLines(M), hp = !!M.prev, f = v => v == null ? '' : v < 0 ? '(' + rr(-v) + ')' : rr(v);
+  doc.autoTable({ head: [['Line', ...(hp ? [`Tax year ${M.T - 1}`] : []), `To date (${mlab(c.lastA)})`, `Tax year ${M.T}${c.est ? ' estimate' : ''}`, 'How it is worked out']], body: L.map(x => [cln(x.l), ...(hp ? [f(x.prev)] : []), f(x.ytd), f(x.v), cln(x.why)]), startY: MG + 13, margin: { top: LOGO ? 22 : 10, left: MG, right: MG, bottom: 14 }, theme: 'grid', styles: { fontSize: 7.4, cellPadding: 1, lineColor: [210, 218, 226], lineWidth: 0.1, halign: 'right' }, headStyles: { fillColor: NAVY, textColor: 255, halign: 'center' }, columnStyles: { 0: { halign: 'left', cellWidth: 72 }, [hp ? 4 : 3]: { halign: 'left', fontSize: 6.6 } }, didParseCell: d => { if (d.section !== 'body') return; const k = L[d.row.index].k; if (k === 't' || k === 'T' || k === 'R') d.cell.styles.fontStyle = 'bold'; if (k === 'T' || k === 'R') d.cell.styles.fillColor = SEC; } });
+}
+// ---- Excel sheet: totals and the calculation are live formulas
+function taxSheet(wb) {
+  const M = TAX, c = M.cur, G = taxGrid(M, TXALL), ms = taxMonths(M.T).filter(m => M.pay.months[m]), idx = ms.map(m => G.months.indexOf(m)), n = ms.length, X = wb.addWorksheet('Tax Summary', { views: [{ state: 'frozen', xSplit: 1, ySplit: 4, zoomScale: 80 }] }), F = { name: 'Arial', size: 10 }, navy = 'FF0A2540', pale = 'FFBDD7EE', NF = '"R"#,##0.00;[Red]\\-"R"#,##0.00;"–"', cl = i => { let s = ''; while (i > 0) { const r = (i - 1) % 26; s = String.fromCharCode(65 + r) + s; i = Math.floor((i - 1) / 26); } return s; };
+  X.getColumn(1).width = 52; for (let i = 2; i <= n + 3; i++) X.getColumn(i).width = 15;
+  X.getCell('A1').value = `Tax Summary: tax year ${M.T}`; X.getCell('A1').font = { ...F, size: 14, bold: true, color: { argb: navy } }; X.getCell('A2').value = 'Payslips line for line, then the estimated tax. Months marked budget are estimates.'; X.getCell('A2').font = { ...F, italic: true, color: { argb: 'FF555555' } };
+  const fill = (r, a) => { for (let i = 1; i <= n + 3; i++) X.getRow(r).getCell(i).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: a } }; }, hd = r => { const w = X.getRow(r); fill(r, navy); for (let i = 1; i <= n + 3; i++) { w.getCell(i).font = { ...F, bold: true, color: { argb: 'FFFFFFFF' } }; w.getCell(i).alignment = { horizontal: i > 1 ? 'center' : 'left', wrapText: true }; } };
+  X.getRow(4).values = ['Item', ...ms.map(m => monthLabel(m) + (M.pay.months[m].f === 'B' ? ' (budget)' : '')), 'Total', 'Average']; hd(4); let r = 5; const AT = {};
+  const put = (l, f, b, key) => { const w = X.getRow(r); w.getCell(1).value = l; for (let i = 0; i < n; i++) { const v = f(i); w.getCell(i + 2).value = v; } w.getCell(n + 2).value = { formula: `SUM(B${r}:${cl(n + 1)}${r})` }; w.getCell(n + 3).value = { formula: `IFERROR(AVERAGE(B${r}:${cl(n + 1)}${r}),0)` }; for (let i = 1; i <= n + 3; i++) { w.getCell(i).font = { ...F, bold: !!b || i > n + 1 }; if (i > 1) w.getCell(i).numFmt = NF; } if (b) fill(r, 'FFDDEBF7'); if (key) AT[key] = r; r++; };
+  const sec = (t, rs, tl, key) => { X.getCell(`A${r}`).value = t; X.getCell(`A${r}`).font = { ...F, bold: true }; fill(r, pale); r++; const s = r; rs.filter(q => idx.some(i => q.vals[i])).forEach(q => put(q.l, i => q.vals[idx[i]] == null ? null : q.vals[idx[i]], false, q.code || null)); if (tl) { const e = r - 1; put(tl, i => ({ formula: `SUM(${cl(i + 2)}${s}:${cl(i + 2)}${e})` }), true, key); } };
+  sec('EARNINGS', G.E, 'Total earnings', '#E'); sec('DEDUCTIONS', G.D, 'Total deductions', '#D'); put('Net pay', i => ({ formula: `${cl(i + 2)}${AT['#E']}-${cl(i + 2)}${AT['#D']}` }), true, '#N'); if (G.sal) { put('Salary paid into the bank', i => G.sal[idx[i]], false, '#S'); put('Difference (bank less payslip)', i => G.diff[idx[i]] == null ? null : { formula: `ROUND(${cl(i + 2)}${AT['#S']}-${cl(i + 2)}${AT['#N']},2)` }); }
+  sec('PAID BY YOUR EMPLOYER', G.C, 'Total employer contributions', '#C'); if (G.oth.length) sec('OTHER INCOME (from your statements)', G.oth); if (G.pays.length) sec('PAYMENTS THAT COUNT FOR TAX (from your bank accounts)', G.pays);
+  r += 2; const L = taxLines(M), tc = cl(n + 2), sumT = re => Object.keys(AT).filter(k => re.test(k)).map(k => `${tc}${AT[k]}`).join('+') || '0'; const h0 = r; X.getRow(r).getCell(1).value = 'ESTIMATED TAX'; X.getRow(r).getCell(2).value = M.prev ? `Tax year ${M.T - 1}` : ''; X.getRow(r).getCell(3).value = `Tax year ${M.T}`; X.getRow(r).getCell(4).value = 'How it is worked out'; hd(h0); X.getRow(h0).getCell(4).alignment = { horizontal: 'left' }; r++;
+  const at = {}, fm = { 'Earnings without the subsistence allowance': () => `INT(${tc}${AT['#E']}-(${sumT(PRE.sub)}))`, 'Employer retirement fund contributions': () => `INT(${sumT(PRE.retC)})`, 'Employer medical aid contributions': () => `INT(${sumT(PRE.medC)})`, 'Employer group life and disability cover': () => `INT(${sumT(PRE.glaC)})` }; const S0 = r; let tE, tI, tT, tD;
+  const full = ms.length === 12 && !c.noBud.length;
+  for (const q of L) { const w = X.getRow(r); w.getCell(1).value = q.l; if (q.prev != null) w.getCell(2).value = q.prev; let v = q.v;
+    if (full && fm[q.l]) v = { formula: fm[q.l]() }; else if (/^Taxable earnings/.test(q.l)) { v = { formula: `SUM(C${S0}:C${r - 1})` }; tE = r; } else if (q.l === 'Total income') { v = { formula: `SUM(C${tE}:C${r - 1})` }; tI = r; } else if (q.l === 'Taxable income') { v = { formula: `SUM(C${tI}:C${r - 1})` }; tT = r; } else if (/^Tax per the/.test(q.l)) v = { formula: `${c.br[1]}+${c.br[2]}*(C${tT}-${c.br[0]})` }; else if (q.l === 'Tax for the year') { v = { formula: `MAX(0,SUM(C${tT + 1}:C${r - 1}))` }; tD = r; } else if (q.k === 'R') v = { formula: `SUM(C${tD}:C${r - 1})` };
+    w.getCell(3).value = v; w.getCell(4).value = q.why; for (let i = 1; i <= 4; i++) { w.getCell(i).font = { ...F, bold: /[tTR]/.test(q.k) }; if (i === 2 || i === 3) w.getCell(i).numFmt = NF; } if (/[TR]/.test(q.k)) fill(r, pale); r++; }
+  X.getCell(`A${r + 1}`).value = 'An estimate to plan with, not a tax return. Rates: SARS, tax year ' + c.R.y + '.'; X.getCell(`A${r + 1}`).font = { ...F, italic: true };
+  X.pageSetup = { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 1, printArea: `A1:${cl(n + 3)}${r + 1}`, margins: { left: 0.315, right: 0.315, top: 0.354, bottom: 0.354, header: 0.315, footer: 0.315 } }; X.headerFooter = { oddFooter: 'Page &P of &N' };
+}
 // ---------- compute ----------
 // A bank account that is also listed under investments (Nedbank current account): every loaded bank statement brings its balance up to date
 function withBankBalances(invDocs, statements) {
@@ -3985,6 +4207,7 @@ function refresh() {
   RISK = buildRisk(invDocs, new Date().toISOString().slice(0, 10));
   LIAB = buildLiabilities(invDocs, live, new Date().toISOString().slice(0, 10));
   BS = buildBalanceSheet(withBankBalances(invDocs, live), live, new Date().toISOString().slice(0, 10));
+  taxCarry(); try { TAX = taxModel(invDocs, TXALL, new Date().toISOString().slice(0, 10)); } catch (e) { TAX = null; console.error(e); }
   if (FNB_HEAD.includes(tab)) renderTop(); renderView();
 }
 const mlab = m => monthLabel(m);
@@ -3993,7 +4216,7 @@ function tabHeader() {
   const fig = $('#fig'), leg = document.querySelector('.plate .legend'), K = $('#kpis');
   if (FNB_HEAD.includes(tab)) { fig.hidden = false; if (leg) leg.hidden = false; K.style.removeProperty('--kc'); if (!lastHeadFnb) { lastHeadFnb = true; if (SUM && SUM.months.length) renderTop(); else { $('#headline').textContent = 'Drop your bank statements to see where the money goes'; $('#subline').textContent = 'Current account and credit card PDFs. Each statement is read in your browser and checked against the bank\'s own totals.'; K.innerHTML = ''; } } return; }
   lastHeadFnb = false; fig.hidden = true; if (leg) leg.hidden = true;
-  const NAMES = { gr: 'Graph', inv: 'Investments (All)', ret: 'Retirement (All)', risk: 'Risk Death & Disability', liab: 'Liabilities (All)', bs: 'Net Worth' };
+  const NAMES = { gr: 'Graph', inv: 'Investments (All)', ret: 'Retirement (All)', risk: 'Risk Death & Disability', liab: 'Liabilities (All)', bs: 'Net Worth', tax: 'Tax Summary' };
   const kp = ks => { K.style.setProperty('--kc', Math.min(ks.length, 5)); K.innerHTML = ks.map(k => `<div class="kpi"><span>${esc(k.l)}</span><b>${esc(k.v)}</b>${k.s ? `<i class="nt">${esc(k.s)}</i>` : ''}</div>`).join(''); };
   if (tab === 'gr') {
     const S = SUM, M = S ? S.months : []; if (!M.length) { $('#headline').textContent = 'Graph'; $('#subline').textContent = 'Add your bank statements to see the graphs.'; K.innerHTML = ''; return; }
@@ -4227,8 +4450,8 @@ function catsPanel() {
 }
 function invFiles() {
   if (!invDocs.length) return '';
-  const lab = d => d.kind === 'bs-file' ? `Financials workbook (balance sheet ${d.months[0]} to ${d.months[d.months.length - 1]})` : d.kind === 'liab-homeloan' ? `Nedbank home loan ${d.items[0].acct}${d.annual ? ' (annual)' : ''}` : d.kind === 'shares' ? `FNB Share Investor ${d.key.replace(/^SHR-/, '')} · ${d.items.filter(x => x.qty != null).length} holdings` : d.kind === 'share-cash' ? `FNB share cash transactions ${d.acct} · ${d.tx.length} lines` : d.kind === 'share-orders' ? `FNB share order history ${d.acct} · ${d.orders.length} orders` : d.kind === 'risk-kingprice' ? `${d.insurer} policy schedule ${d.policy}` : d.kind === 'risk-portfolio' ? 'Broker insurance portfolio' : d.kind === 'risk-momentum' ? `Momentum membership certificate ${d.items[0].policy}` : d.kind === 'risk-manual' ? `Cover list: ${d.items.map(x => x.insurer).join(', ')}` : d.kind === 'summary' ? 'Cash Investments Summary workbook' : d.kind === 'sentinel' ? 'Sentinel contribution workbook' : d.kind === 'ret-workbook' ? (d.title || 'Contribution workbook') + ' (workbook)' : d.kind === 'ret-sentinel-csv' ? 'Sentinel activity summary (CSV)' : /^ret-/.test(d.kind) ? `${d.items[0].provider} · ${d.items.length > 1 ? d.items.length + ' products' : d.items[0].plan || d.items[0].product}` : `${d.items[0].inst} · ${d.items.length > 1 ? 'investor ' + (d.items[0].investor || '') + ' · ' + d.items.length + ' investments' : d.items[0].acct}`;
-  return `<h2 style="margin-top:28px">Investment, retirement and cover files</h2><div class="cards">${invDocs.slice().sort((a, b) => lab(a).localeCompare(lab(b)) || (b.date || '').localeCompare(a.date || '')).map(d => `<div class="card"><b>${esc(lab(d))}</b>${esc(d.date ? 'Dated ' + d.date : 'Loaded ' + (d.added || ''))}<br><span class="muted" style="font-size:12px">${esc(d.file || '')}</span><br><button data-delinv="${esc(d.id)}">Remove</button></div>`).join('')}</div>`;
+  const lab = d => d.kind === 'bs-pay' ? `Payslips (actual to ${monthLabel(d.last)})` : d.kind === 'bs-tax' ? 'Tax inputs' : d.kind === 'bs-file' ? `Financials workbook (balance sheet ${d.months[0]} to ${d.months[d.months.length - 1]})` : d.kind === 'liab-homeloan' ? `Nedbank home loan ${d.items[0].acct}${d.annual ? ' (annual)' : ''}` : d.kind === 'shares' ? `FNB Share Investor ${d.key.replace(/^SHR-/, '')} · ${d.items.filter(x => x.qty != null).length} holdings` : d.kind === 'share-cash' ? `FNB share cash transactions ${d.acct} · ${d.tx.length} lines` : d.kind === 'share-orders' ? `FNB share order history ${d.acct} · ${d.orders.length} orders` : d.kind === 'risk-kingprice' ? `${d.insurer} policy schedule ${d.policy}` : d.kind === 'risk-portfolio' ? 'Broker insurance portfolio' : d.kind === 'risk-momentum' ? `Momentum membership certificate ${d.items[0].policy}` : d.kind === 'risk-manual' ? `Cover list: ${d.items.map(x => x.insurer).join(', ')}` : d.kind === 'summary' ? 'Cash Investments Summary workbook' : d.kind === 'sentinel' ? 'Sentinel contribution workbook' : d.kind === 'ret-workbook' ? (d.title || 'Contribution workbook') + ' (workbook)' : d.kind === 'ret-sentinel-csv' ? 'Sentinel activity summary (CSV)' : /^ret-/.test(d.kind) ? `${d.items[0].provider} · ${d.items.length > 1 ? d.items.length + ' products' : d.items[0].plan || d.items[0].product}` : `${d.items[0].inst} · ${d.items.length > 1 ? 'investor ' + (d.items[0].investor || '') + ' · ' + d.items.length + ' investments' : d.items[0].acct}`;
+  return `<h2 style="margin-top:28px">Investment, retirement and cover files</h2><div class="cards">${invDocs.slice().sort((a, b) => lab(a).localeCompare(lab(b)) || (b.date || '').localeCompare(a.date || '')).map(d => `<div class="card"><b>${esc(lab(d))}</b>${esc(d.date && !/^bs-(pay|tax)/.test(d.kind) ? 'Dated ' + d.date : 'Loaded ' + (d.added || ''))}<br><span class="muted" style="font-size:12px">${esc(d.file || '')}</span><br><button data-delinv="${esc(d.id)}">Remove</button></div>`).join('')}</div>`;
 }
 function pwPanel() {
   if (!pdfPw.length) return '';
@@ -4416,18 +4639,18 @@ function excView() {
 document.addEventListener('click', e => { const exl = e.target.closest && e.target.closest('[data-excp]'); if (!exl) return; { const d = exl.dataset; filt = { q: '', m: '', c: d.excc || '', p: d.excp, from: d.excf || '', to: d.exct || '' }; } tab = 'tx'; renderView(); scrollTo(0, 0); });
 function renderView() {
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === tab)); menuSync();
-  $('#pbtns').hidden = !SUM.months.length && !(INV && INV.rows.length) && !(RET && RET.rows.length) && !RISK && !LIAB && !BS; psel = psel.filter(canPrint); document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('psel', psel.includes(b.dataset.t)));
+  $('#pbtns').hidden = !SUM.months.length && !(INV && INV.rows.length) && !(RET && RET.rows.length) && !RISK && !LIAB && !BS && !TAX; psel = psel.filter(canPrint); document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('psel', psel.includes(b.dataset.t)));
   const okTab = canPrint(tab), selN = psel.length; $('#pr1').disabled = !selN && !okTab; $('#pr1').textContent = selN ? `Print ${selN} tabs` : 'Print page';
   $('#pr1').title = selN ? 'Print the selected tabs: ' + PORDER.filter(t => psel.includes(t)).map(t => PLAB[t]).join(', ') + '. Click a tab without Ctrl, or press Esc, to clear the selection.' : okTab ? 'Save this tab as a print-ready PDF. Hold Ctrl (Cmd on a Mac) and click tabs to print only those tabs.' : 'Open Cash Flow, Graph, Investments, Retirement, Risk, Liabilities or Net Worth to print it, or hold Ctrl and click the tabs you want';
   { const eb = document.querySelector('#tabs [data-t="exc"]'); if (eb) { let n = 0; try { n = excCount(excBuild()); } catch (e) { } eb.textContent = n ? `Exceptions (${n})` : 'Exceptions'; } }
-  $('#view').innerHTML = tab === 'exc' ? excView() : tab === 'sum' ? cfView() : tab === 'pct' ? tableView(true) : tab === 'gr' ? graphView() : tab === 'inv' ? invView(INV, { esc, R0, RC, owner: invOwner, inst: invInst }) : tab === 'ret' ? retView(RET, { esc, R0, RC, cat: retCat, owner: retOwn }) : tab === 'risk' ? riskView(RISK, { esc, R0, RC, life: riskLife, sec: riskSec }) : tab === 'liab' ? liabView(LIAB, { esc, R0, RC, cat: liabCat }) : tab === 'bs' ? bsView(BS, { esc, R0, RC, per: bsPer, owner: bsOwn, months: bsMonths, cols: bsCols, vmonths: bsVMonths, open: cfOpen }) : tab === 'tx' ? (SUM.months.length ? txView() : '<p class="muted">Nothing yet.</p>') : stView();
+  $('#view').innerHTML = tab === 'tax' ? taxView() : tab === 'exc' ? excView() : tab === 'sum' ? cfView() : tab === 'pct' ? tableView(true) : tab === 'gr' ? graphView() : tab === 'inv' ? invView(INV, { esc, R0, RC, owner: invOwner, inst: invInst }) : tab === 'ret' ? retView(RET, { esc, R0, RC, cat: retCat, owner: retOwn }) : tab === 'risk' ? riskView(RISK, { esc, R0, RC, life: riskLife, sec: riskSec }) : tab === 'liab' ? liabView(LIAB, { esc, R0, RC, cat: liabCat }) : tab === 'bs' ? bsView(BS, { esc, R0, RC, per: bsPer, owner: bsOwn, months: bsMonths, cols: bsCols, vmonths: bsVMonths, open: cfOpen }) : tab === 'tx' ? (SUM.months.length ? txView() : '<p class="muted">Nothing yet.</p>') : stView();
   enhanceSections();
   tabHeader();
 }
 // collapsible headings: +/− on every section row; collapsed sections keep their total rows
 const collapsed = new Set();
 function enhanceSections() {
-  if (!['sum', 'pct', 'inv', 'ret', 'risk', 'liab', 'bs'].includes(tab)) return;
+  if (!['sum', 'tax', 'pct', 'inv', 'ret', 'risk', 'liab', 'bs'].includes(tab)) return;
   const tables = [...$('#view').querySelectorAll('table')].filter(t => t.querySelector('tr.sec'));
   tables.forEach((t, ti) => {
     let key = null; const keys = [];
@@ -4509,9 +4732,9 @@ $('#view').addEventListener('change', e => {
   else if (e.target.dataset.k && e.target.value === '__new') { const k = e.target.dataset.k; renderView(); openNew([k]); }
   else if (e.target.dataset.k) { overrides[e.target.dataset.k] = e.target.value; saveOverrides(); refresh(); toast('Category saved for this payee.', 2500); }
 });
-const PORDER = ['sum', 'pct', 'gr', 'inv', 'ret', 'risk', 'liab', 'bs'];
-function canPrint(t) { return (['sum', 'pct', 'gr'].includes(t) && !!SUM && SUM.months.length > 0) || (t === 'inv' && !!(INV && INV.rows.length)) || (t === 'ret' && !!(RET && RET.rows.length)) || (t === 'risk' && !!RISK) || (t === 'liab' && !!LIAB) || (t === 'bs' && !!BS); }
-const PLAB = { sum: 'Cash Flow', pct: 'Variances', gr: 'Graph', inv: 'Investments (All)', ret: 'Retirement (All)', risk: 'Risk Death&Disability', liab: 'Liabilities (All)', bs: 'Net Worth' };
+const PORDER = ['sum', 'tax', 'pct', 'gr', 'inv', 'ret', 'risk', 'liab', 'bs'];
+function canPrint(t) { return (['sum', 'pct', 'gr'].includes(t) && !!SUM && SUM.months.length > 0) || (t === 'inv' && !!(INV && INV.rows.length)) || (t === 'ret' && !!(RET && RET.rows.length)) || (t === 'risk' && !!RISK) || (t === 'liab' && !!LIAB) || (t === 'bs' && !!BS) || (t === 'tax' && !!TAX); }
+const PLAB = { sum: 'Cash Flow', tax: 'Tax Summary', pct: 'Variances', gr: 'Graph', inv: 'Investments (All)', ret: 'Retirement (All)', risk: 'Risk Death&Disability', liab: 'Liabilities (All)', bs: 'Net Worth' };
 let pvBuf = null, pvName = '', deskWin = null;
 async function brandPng() {
   try { await Promise.race([Promise.all([document.fonts.load('130px "Great Vibes"', (ownerName || DEFAULT_NAME || 'Personal Finances')), document.fonts.load('900 60px "Archivo Black"', 'Personal Finances')]), new Promise(r => setTimeout(r, 2500))]); } catch (e) { }
@@ -4526,11 +4749,11 @@ async function brandPng() {
   } catch (e) { return null; }
 }
 async function printPdf(which, sel) {
-  if (!which.length || (!SUM.months.length && !which.some(w => ['inv', 'ret', 'risk', 'liab', 'bs'].includes(w)))) return;
+  if (!which.length || (!SUM.months.length && !which.some(w => ['tax', 'inv', 'ret', 'risk', 'liab', 'bs'].includes(w)))) return;
   try {
     const M = SUM.months; let f = M.indexOf(gFrom), t = M.indexOf(gTo); if (f < 0) f = 0; if (t < 0) t = M.length - 1; if (f > t) [f, t] = [t, f];
-    const logo = await brandPng(); const doc = buildPrintPdf(window.jspdf.jsPDF, which, SUM, STATUS, { logo, from: f, to: t, inv: INV, ret: retSlice(RET, retOwn), risk: RISK, liab: LIAB, bs: BS, bsOpts: { per: bsPer, owner: bsOwn, months: bsMonths } });
-    const name = which.length > 1 ? (sel ? 'Selected-tabs' : 'Print-pack') : { sum: 'Cash-Flow', pct: 'Variances', gr: 'Graph', inv: 'Investments-All', ret: 'Retirement-All', risk: 'Risk-Death-Disability', liab: 'Liabilities-All', bs: 'Balance-Sheet' }[which[0]];
+    const logo = await brandPng(); const doc = buildPrintPdf(window.jspdf.jsPDF, which, SUM, STATUS, { logo, tax: TAX ? taxPdf : null, from: f, to: t, inv: INV, ret: retSlice(RET, retOwn), risk: RISK, liab: LIAB, bs: BS, bsOpts: { per: bsPer, owner: bsOwn, months: bsMonths } });
+    const name = which.length > 1 ? (sel ? 'Selected-tabs' : 'Print-pack') : { sum: 'Cash-Flow', tax: 'Tax-Summary', pct: 'Variances', gr: 'Graph', inv: 'Investments-All', ret: 'Retirement-All', risk: 'Risk-Death-Disability', liab: 'Liabilities-All', bs: 'Balance-Sheet' }[which[0]];
     pvName = `${name}-${M.length ? M[M.length - 1] : new Date().toISOString().slice(0, 7)}.pdf`; pvBuf = doc.output('arraybuffer');
     $('#pvt').textContent = which.length > 1 ? (sel ? 'Selected tabs — ' : 'Print pack — ') + which.map(w => PLAB[w]).join(', ') : `Print preview — ${PLAB[which[0]]}`;
     $('#pvsave').hidden = !downloads; $('#pvprint').hidden = !deskWin;
@@ -4551,10 +4774,10 @@ $('#pv').addEventListener('keydown', e => { if (e.key === 'Escape') closePv(); }
 $('#pvsave').addEventListener('click', async () => { if (!downloads || !pvBuf) return; try { await downloads.save({ filename: pvName, data: pvBuf.slice(0) }); toast('PDF saved. Open it and print (A4 landscape).', 4000); } catch (e) { if (e && e.code !== 'declined') toast('Could not save the PDF: ' + (e.message || e.code || e), 5000); } });
 $('#pvprint').addEventListener('click', async () => { if (!deskWin) return; try { await deskWin.window.print(); } catch (e) { toast('Could not open the print dialog: ' + (e.message || e), 5000); } });
 $('#pr1').addEventListener('click', () => psel.length ? printPdf(PORDER.filter(t => psel.includes(t)), true) : printPdf([tab]));
-$('#prall').addEventListener('click', () => printPdf((SUM.months.length ? ['sum', 'gr'] : []).concat(INV && INV.rows.length ? ['inv'] : [], RET && RET.rows.length ? ['ret'] : [], RISK ? ['risk'] : [], LIAB ? ['liab'] : [], BS ? ['bs'] : [])));
+$('#prall').addEventListener('click', () => printPdf((SUM.months.length ? ['sum'] : []).concat(TAX ? ['tax'] : [], SUM.months.length ? ['gr'] : [], INV && INV.rows.length ? ['inv'] : [], RET && RET.rows.length ? ['ret'] : [], RISK ? ['risk'] : [], LIAB ? ['liab'] : [], BS ? ['bs'] : [])));
 $('#xl').addEventListener('click', async () => {
   if (!downloads || !TX.length) return;
-  try { const wb = await buildWorkbook(ExcelJS, TX, STATUS, INV, retSlice(RET, retOwn), RISK, LIAB, BS, { per: bsPer, owner: bsOwn, months: bsMonths }); const buf = await addCharts(JSZip, await wb.xlsx.writeBuffer(), wb._charts); await downloads.save({ filename: `Income-and-expenses-${SUM.months[SUM.months.length - 1]}.xlsx`, data: buf }); }
+  try { const wb = await buildWorkbook(ExcelJS, TX, STATUS, INV, retSlice(RET, retOwn), RISK, LIAB, BS, { per: bsPer, owner: bsOwn, months: bsMonths }); if (TAX) taxSheet(wb); const buf = await addCharts(JSZip, await wb.xlsx.writeBuffer(), wb._charts); await downloads.save({ filename: `Income-and-expenses-${SUM.months[SUM.months.length - 1]}.xlsx`, data: buf }); }
   catch (e) { if (e && e.code !== 'declined') toast('Could not create the Excel file: ' + (e.message || e.code || e), 5000); }
 });
 {
@@ -4636,7 +4859,7 @@ b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 b.setAttribute('aria-label','Log out');if(tr)tr.appendChild(b);else p.insertBefore(b,h.nextSibling);b.addEventListener('click',function(){try{if(pinRec){pinLockNow();}else{pinShow('set');document.getElementById('lockMsg').textContent='Set a PIN first, so Log out can lock the app.';}}catch(e){}});
 })();
 </script>
-<script>window.__pfVer='26 Dec 2026 12:45';(function(){const b=document.getElementById('updapp');if(!b)return;b.title='App version '+window.__pfVer+'. Click to load the latest version of the app.';
+<script>window.__pfVer='27 Dec 2026 12:30';(function(){const b=document.getElementById('updapp');if(!b)return;b.title='App version '+window.__pfVer+'. Click to load the latest version of the app.';
 const done=()=>{b.disabled=false;b.textContent='Update app';try{toast('Could not reload the app here. Close the app and open it again to load the latest version.',6000);}catch(e){}};
 b.addEventListener('click',async()=>{b.disabled=true;b.textContent='Updating…';
 try{if('caches' in window){const ks=await caches.keys();await Promise.all(ks.filter(k=>k.startsWith('pf-')).map(k=>caches.delete(k)));}if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})));}}catch(e){}
