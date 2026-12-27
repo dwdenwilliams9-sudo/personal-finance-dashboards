@@ -1,6 +1,6 @@
 // Offline copy: the whole app is kept on the device, so it opens without internet.
 // Opens from the saved copy at once; when online, quietly fetches any newer version for next time.
-const VERSION = 15;
+const VERSION = 16;
 const SHELL = ['index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
 // Screenshot reader (about 9 MB): saved in the background, so reading screenshots also works without internet
 const EXTRA = ['ocr/tesseract.min.js', 'ocr/worker.min.js', 'ocr/tesseract-core-simd-lstm.wasm.js', 'ocr/eng.traineddata'];
