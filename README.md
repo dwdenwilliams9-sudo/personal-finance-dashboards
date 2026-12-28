@@ -36,3 +36,7 @@ Each fixed deposit's interest (as it accrues) and the dividends in the FNB share
 ## Offline behaviour (keep this when updating the apps)
 
 The launchers open the live app at Google. With no internet, or when Google does not answer, they open `offline/` instead if this device was linked with the sync key. Each `sw.js` keeps its files in its own browser database and may delete only its own caches, because all apps on this web address share one cache.
+
+## Amounts in R'000 or Full Rand (keep this when updating the apps)
+
+R'000 is the default on every tab; Full Rand is the option (the unit bar above each tab, `pf-unit` on the device). New code must show money through `R0` / `RC` (table cells), `RP` (tiles, headings and sentences) or `R0x` / `RCx` (exact Rand: hover boxes, messages, unit prices). Excel downloads hold the exact Rand amounts.
